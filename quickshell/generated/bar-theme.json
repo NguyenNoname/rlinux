@@ -1,0 +1,36 @@
+{
+  "schema": 2,
+  "mode": "theme",
+  "theme": "gruvbox",
+  "lastTheme": "gruvbox",
+  "accent": "#5fb3a1",
+  "accentSeed": "#5fb3a1",
+  "themeAccents": {
+    "gruvbox": "#5fb3a1",
+    "catppuccin-latte": "#8839ef",
+    "catppuccin-frappe": "#ca9ee6",
+    "catppuccin-macchiato": "#8aadf4",
+    "catppuccin-mocha": "#89b4fa"
+  },
+  "wallpaper": "/home/true_larp/Pictures/Wallpapers/deep-forest-with-wooden-stairs.png",
+  "palette": [
+    "#384241",
+    "#76716c",
+    "#a8a094",
+    "#909c9e",
+    "#87a27a"
+  ],
+  "accentWallpaper": "/home/true_larp/Pictures/Wallpapers/deep-forest-with-wooden-stairs.png",
+  "customAccent": "#eba95b",
+  "recentAccents": [
+    "#eba95b",
+    "#e0a45f",
+    "#dda563",
+    "#d89e5a",
+    "#e4a65d",
+    "#b78c59",
+    "#d6aa76",
+    "#d9ae7a"
+  ],
+  "updatedAt": "2026-12-15T11:28:22+00:00"
+}

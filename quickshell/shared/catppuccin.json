@@ -1,0 +1,390 @@
+{
+  "schema": 1,
+  "source": "catppuccin/palette@v1.8.0",
+  "accents": [
+    "rosewater",
+    "flamingo",
+    "pink",
+    "mauve",
+    "red",
+    "maroon",
+    "peach",
+    "yellow",
+    "green",
+    "teal",
+    "sky",
+    "sapphire",
+    "blue",
+    "lavender"
+  ],
+  "flavors": {
+    "latte": {
+      "name": "Latte",
+      "order": 0,
+      "dark": false,
+      "colors": {
+        "base": "#eff1f5",
+        "mantle": "#e6e9ef",
+        "crust": "#dce0e8",
+        "surface0": "#ccd0da",
+        "surface1": "#bcc0cc",
+        "surface2": "#acb0be",
+        "overlay0": "#9ca0b0",
+        "overlay1": "#8c8fa1",
+        "overlay2": "#7c7f93",
+        "text": "#4c4f69",
+        "subtext0": "#6c6f85",
+        "subtext1": "#5c5f77",
+        "rosewater": "#dc8a78",
+        "flamingo": "#dd7878",
+        "pink": "#ea76cb",
+        "mauve": "#8839ef",
+        "red": "#d20f39",
+        "maroon": "#e64553",
+        "peach": "#fe640b",
+        "yellow": "#df8e1d",
+        "green": "#40a02b",
+        "teal": "#179299",
+        "sky": "#04a5e5",
+        "sapphire": "#209fb5",
+        "blue": "#1e66f5",
+        "lavender": "#7287fd"
+      },
+      "accents": {
+        "rosewater": {
+          "hex": "#dc8a78",
+          "onBase": "#bb4931"
+        },
+        "flamingo": {
+          "hex": "#dd7878",
+          "onBase": "#cc3434"
+        },
+        "pink": {
+          "hex": "#ea76cb",
+          "onBase": "#c81f9b"
+        },
+        "mauve": {
+          "hex": "#8839ef",
+          "onBase": "#8839ef"
+        },
+        "red": {
+          "hex": "#d20f39",
+          "onBase": "#d20f39"
+        },
+        "maroon": {
+          "hex": "#e64553",
+          "onBase": "#d71d2d"
+        },
+        "peach": {
+          "hex": "#fe640b",
+          "onBase": "#bf4701"
+        },
+        "yellow": {
+          "hex": "#df8e1d",
+          "onBase": "#996214"
+        },
+        "green": {
+          "hex": "#40a02b",
+          "onBase": "#327d22"
+        },
+        "teal": {
+          "hex": "#179299",
+          "onBase": "#137a80"
+        },
+        "sky": {
+          "hex": "#04a5e5",
+          "onBase": "#0376a3"
+        },
+        "sapphire": {
+          "hex": "#209fb5",
+          "onBase": "#187889"
+        },
+        "blue": {
+          "hex": "#1e66f5",
+          "onBase": "#1962f5"
+        },
+        "lavender": {
+          "hex": "#7287fd",
+          "onBase": "#3f5bfc"
+        }
+      },
+      "defaultAccent": "mauve"
+    },
+    "frappe": {
+      "name": "Frapp\u00e9",
+      "order": 1,
+      "dark": true,
+      "colors": {
+        "base": "#303446",
+        "mantle": "#292c3c",
+        "crust": "#232634",
+        "surface0": "#414559",
+        "surface1": "#51576d",
+        "surface2": "#626880",
+        "overlay0": "#737994",
+        "overlay1": "#838ba7",
+        "overlay2": "#949cbb",
+        "text": "#c6d0f5",
+        "subtext0": "#a5adce",
+        "subtext1": "#b5bfe2",
+        "rosewater": "#f2d5cf",
+        "flamingo": "#eebebe",
+        "pink": "#f4b8e4",
+        "mauve": "#ca9ee6",
+        "red": "#e78284",
+        "maroon": "#ea999c",
+        "peach": "#ef9f76",
+        "yellow": "#e5c890",
+        "green": "#a6d189",
+        "teal": "#81c8be",
+        "sky": "#99d1db",
+        "sapphire": "#85c1dc",
+        "blue": "#8caaee",
+        "lavender": "#babbf1"
+      },
+      "accents": {
+        "rosewater": {
+          "hex": "#f2d5cf",
+          "onBase": "#f2d5cf"
+        },
+        "flamingo": {
+          "hex": "#eebebe",
+          "onBase": "#eebebe"
+        },
+        "pink": {
+          "hex": "#f4b8e4",
+          "onBase": "#f4b8e4"
+        },
+        "mauve": {
+          "hex": "#ca9ee6",
+          "onBase": "#ca9ee6"
+        },
+        "red": {
+          "hex": "#e78284",
+          "onBase": "#e78284"
+        },
+        "maroon": {
+          "hex": "#ea999c",
+          "onBase": "#ea999c"
+        },
+        "peach": {
+          "hex": "#ef9f76",
+          "onBase": "#ef9f76"
+        },
+        "yellow": {
+          "hex": "#e5c890",
+          "onBase": "#e5c890"
+        },
+        "green": {
+          "hex": "#a6d189",
+          "onBase": "#a6d189"
+        },
+        "teal": {
+          "hex": "#81c8be",
+          "onBase": "#81c8be"
+        },
+        "sky": {
+          "hex": "#99d1db",
+          "onBase": "#99d1db"
+        },
+        "sapphire": {
+          "hex": "#85c1dc",
+          "onBase": "#85c1dc"
+        },
+        "blue": {
+          "hex": "#8caaee",
+          "onBase": "#8caaee"
+        },
+        "lavender": {
+          "hex": "#babbf1",
+          "onBase": "#babbf1"
+        }
+      },
+      "defaultAccent": "mauve"
+    },
+    "macchiato": {
+      "name": "Macchiato",
+      "order": 2,
+      "dark": true,
+      "colors": {
+        "base": "#24273a",
+        "mantle": "#1e2030",
+        "crust": "#181926",
+        "surface0": "#363a4f",
+        "surface1": "#494d64",
+        "surface2": "#5b6078",
+        "overlay0": "#6e738d",
+        "overlay1": "#8087a2",
+        "overlay2": "#939ab7",
+        "text": "#cad3f5",
+        "subtext0": "#a5adcb",
+        "subtext1": "#b8c0e0",
+        "rosewater": "#f4dbd6",
+        "flamingo": "#f0c6c6",
+        "pink": "#f5bde6",
+        "mauve": "#c6a0f6",
+        "red": "#ed8796",
+        "maroon": "#ee99a0",
+        "peach": "#f5a97f",
+        "yellow": "#eed49f",
+        "green": "#a6da95",
+        "teal": "#8bd5ca",
+        "sky": "#91d7e3",
+        "sapphire": "#7dc4e4",
+        "blue": "#8aadf4",
+        "lavender": "#b7bdf8"
+      },
+      "accents": {
+        "rosewater": {
+          "hex": "#f4dbd6",
+          "onBase": "#f4dbd6"
+        },
+        "flamingo": {
+          "hex": "#f0c6c6",
+          "onBase": "#f0c6c6"
+        },
+        "pink": {
+          "hex": "#f5bde6",
+          "onBase": "#f5bde6"
+        },
+        "mauve": {
+          "hex": "#c6a0f6",
+          "onBase": "#c6a0f6"
+        },
+        "red": {
+          "hex": "#ed8796",
+          "onBase": "#ed8796"
+        },
+        "maroon": {
+          "hex": "#ee99a0",
+          "onBase": "#ee99a0"
+        },
+        "peach": {
+          "hex": "#f5a97f",
+          "onBase": "#f5a97f"
+        },
+        "yellow": {
+          "hex": "#eed49f",
+          "onBase": "#eed49f"
+        },
+        "green": {
+          "hex": "#a6da95",
+          "onBase": "#a6da95"
+        },
+        "teal": {
+          "hex": "#8bd5ca",
+          "onBase": "#8bd5ca"
+        },
+        "sky": {
+          "hex": "#91d7e3",
+          "onBase": "#91d7e3"
+        },
+        "sapphire": {
+          "hex": "#7dc4e4",
+          "onBase": "#7dc4e4"
+        },
+        "blue": {
+          "hex": "#8aadf4",
+          "onBase": "#8aadf4"
+        },
+        "lavender": {
+          "hex": "#b7bdf8",
+          "onBase": "#b7bdf8"
+        }
+      },
+      "defaultAccent": "mauve"
+    },
+    "mocha": {
+      "name": "Mocha",
+      "order": 3,
+      "dark": true,
+      "colors": {
+        "base": "#1e1e2e",
+        "mantle": "#181825",
+        "crust": "#11111b",
+        "surface0": "#313244",
+        "surface1": "#45475a",
+        "surface2": "#585b70",
+        "overlay0": "#6c7086",
+        "overlay1": "#7f849c",
+        "overlay2": "#9399b2",
+        "text": "#cdd6f4",
+        "subtext0": "#a6adc8",
+        "subtext1": "#bac2de",
+        "rosewater": "#f5e0dc",
+        "flamingo": "#f2cdcd",
+        "pink": "#f5c2e7",
+        "mauve": "#cba6f7",
+        "red": "#f38ba8",
+        "maroon": "#eba0ac",
+        "peach": "#fab387",
+        "yellow": "#f9e2af",
+        "green": "#a6e3a1",
+        "teal": "#94e2d5",
+        "sky": "#89dceb",
+        "sapphire": "#74c7ec",
+        "blue": "#89b4fa",
+        "lavender": "#b4befe"
+      },
+      "accents": {
+        "rosewater": {
+          "hex": "#f5e0dc",
+          "onBase": "#f5e0dc"
+        },
+        "flamingo": {
+          "hex": "#f2cdcd",
+          "onBase": "#f2cdcd"
+        },
+        "pink": {
+          "hex": "#f5c2e7",
+          "onBase": "#f5c2e7"
+        },
+        "mauve": {
+          "hex": "#cba6f7",
+          "onBase": "#cba6f7"
+        },
+        "red": {
+          "hex": "#f38ba8",
+          "onBase": "#f38ba8"
+        },
+        "maroon": {
+          "hex": "#eba0ac",
+          "onBase": "#eba0ac"
+        },
+        "peach": {
+          "hex": "#fab387",
+          "onBase": "#fab387"
+        },
+        "yellow": {
+          "hex": "#f9e2af",
+          "onBase": "#f9e2af"
+        },
+        "green": {
+          "hex": "#a6e3a1",
+          "onBase": "#a6e3a1"
+        },
+        "teal": {
+          "hex": "#94e2d5",
+          "onBase": "#94e2d5"
+        },
+        "sky": {
+          "hex": "#89dceb",
+          "onBase": "#89dceb"
+        },
+        "sapphire": {
+          "hex": "#74c7ec",
+          "onBase": "#74c7ec"
+        },
+        "blue": {
+          "hex": "#89b4fa",
+          "onBase": "#89b4fa"
+        },
+        "lavender": {
+          "hex": "#b4befe",
+          "onBase": "#b4befe"
+        }
+      },
+      "defaultAccent": "mauve"
+    }
+  }
+}

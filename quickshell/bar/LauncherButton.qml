@@ -1,0 +1,35 @@
+import QtQuick
+
+Item {
+    id: root
+
+    required property var theme
+    required property var launcher
+
+    width: 22
+    height: 22
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 6
+        color: archMouse.containsMouse ? root.theme.colHover : "transparent"
+        Behavior on color { ColorAnimation { duration: 130 } }
+    }
+
+    Text {
+        anchors.centerIn: parent
+        text: ""
+        color: archMouse.containsMouse ? root.theme.colBlue : root.theme.colTeal
+        font.family: root.theme.fontFamily
+        font.pixelSize: 16
+        Behavior on color { ColorAnimation { duration: 130 } }
+    }
+
+    MouseArea {
+        id: archMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.launcher.toggle()
+    }
+}

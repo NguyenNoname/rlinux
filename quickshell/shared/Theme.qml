@@ -1,0 +1,461 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+QtObject {
+    id: root
+
+    // --- State do bar-theme.py ghi ---
+    readonly property string statePath: Quickshell.env("HOME") + "/.config/quickshell/generated/bar-theme.json"
+    readonly property string catalogPath: Quickshell.shellDir + "/shared/catppuccin.json"
+
+    property var rawState: ({})
+    property var themeState: ({})
+    property var catalogState: ({})
+
+    property FileView themeFile: FileView {
+        path: root.statePath
+        watchChanges: true
+        blockLoading: true
+        printErrors: false
+        onFileChanged: themeFile.reload()
+        onTextChanged: root.reloadState()
+        Component.onCompleted: root.reloadState()
+    }
+
+    property FileView catalogFile: FileView {
+        path: root.catalogPath
+        watchChanges: true
+        blockLoading: true
+        printErrors: false
+        onFileChanged: catalogFile.reload()
+        onTextChanged: root.reloadCatalog()
+        Component.onCompleted: root.reloadCatalog()
+    }
+
+    // --- Ngôn ngữ giao diện (dùng chung cho theme menu và control center) ---
+    readonly property string uiSettingsPath: Quickshell.env("HOME")
+        + "/.config/quickshell/generated/ui-settings.json"
+    property string language: "vi"
+    property FileView uiSettingsFile: FileView {
+        path: root.uiSettingsPath
+        watchChanges: true
+        blockLoading: true
+        printErrors: false
+        onFileChanged: uiSettingsFile.reload()
+        onTextChanged: root.reloadLanguage()
+    }
+
+    function reloadLanguage() {
+        try {
+            var settings = JSON.parse(uiSettingsFile.text() || "{}")
+            if (settings.language === "vi" || settings.language === "en")
+                language = settings.language
+        } catch (e) {
+            // giữ nguyên ngôn ngữ hiện tại nếu file hỏng
+        }
+    }
+
+    Component.onCompleted: root.reloadLanguage()
+
+    function setLanguage(code) {
+        if (code !== "vi" && code !== "en")
+            return
+        language = code
+        uiSettingsFile.setText(JSON.stringify({ "language": code }, null, 2) + "\n")
+    }
+
+    readonly property var strings: ({
+        "vi": {
+            "tabThemes": "Theme",
+            "tabWallpaper": "Hình nền",
+            "tabCustom": "Tùy chỉnh",
+            "barTheme": "Theme thanh bar",
+            "working": "Đang xử lý…",
+            "gruvboxWarm": "mặc định · ấm",
+            "accentCount": "ACCENT · %1 MÀU",
+            "accent": "ACCENT",
+            "gruvboxAccentHint": "Accent Gruvbox đổi được; màu khác ở tab Tùy chỉnh.",
+            "openCustom": "Mở Custom",
+            "hexAccent": "Hex accent…",
+            "apply": "Áp dụng",
+            "contrastNote": "Đã tăng độ tương phản cho nền %1: %2",
+            "dark": "tối",
+            "light": "sáng",
+            "noWallpaper": "Chưa có wallpaper",
+            "paletteEmpty": "Chưa có palette. Bấm Auto để trích màu từ wallpaper hiện tại.",
+            "accentFromWallpaper": "accent từ wallpaper",
+            "wallpaperSurfaces": "Nền Gruvbox · accent từ wallpaper",
+            "customColor": "MÀU TỰ CHỌN",
+            "recent": "GẦN ĐÂY",
+            "fromWallpaper": "Lấy từ wallpaper",
+            "pickOnScreen": "Chọn trên màn hình",
+            "customSurfaces": "Nền Gruvbox · accent tự chọn",
+            "invalidHex": "Nhập màu hex, ví dụ #c49c84.",
+            "reset": "Mặc định",
+            "ready": "sẵn sàng",
+            "up": "hoạt động %1",
+            "appearance": "Giao diện",
+            "wallpaperAccent": "Accent từ wallpaper",
+            "customAccent": "Accent tự chọn",
+            "noMedia": "Không có media",
+            "nothingPlaying": "Không phát gì",
+            "notifications": "Thông báo",
+            "notificationsCount": "Thông báo (%1)",
+            "clear": "Xóa",
+            "dndOn": "Đang bật không làm phiền",
+            "noNotifications": "Không có thông báo",
+            "notifHint": "Thông báo từ ứng dụng sẽ hiện ở đây",
+            "wifi": "Wi-Fi",
+            "bluetooth": "Bluetooth",
+            "night": "Ban đêm",
+            "caffeine": "Caffeine",
+            "obs": "OBS",
+            "dnd": "DND",
+            "themeLoadError": "Không cập nhật được theme thanh bar.",
+            "accentReset": "Về teal",
+            "language": "Ngôn ngữ",
+            "notification": "Thông báo",
+            "pick": "Chọn"
+        },
+        "en": {
+            "tabThemes": "Themes",
+            "tabWallpaper": "Wallpaper",
+            "tabCustom": "Custom",
+            "barTheme": "Bar theme",
+            "working": "Working…",
+            "gruvboxWarm": "default · warm",
+            "accentCount": "ACCENT · %1 COLORS",
+            "accent": "ACCENT",
+            "gruvboxAccentHint": "Gruvbox accent is customizable; more colors in Custom tab.",
+            "openCustom": "Open Custom",
+            "hexAccent": "Hex accent…",
+            "apply": "Apply",
+            "contrastNote": "Contrast adjusted for %1 background: %2",
+            "dark": "dark",
+            "light": "light",
+            "noWallpaper": "No wallpaper",
+            "paletteEmpty": "No palette yet. Press Auto to extract colors from the current wallpaper.",
+            "accentFromWallpaper": "accent from wallpaper",
+            "wallpaperSurfaces": "Gruvbox surfaces · accent from wallpaper",
+            "customColor": "CUSTOM COLOR",
+            "recent": "RECENT",
+            "fromWallpaper": "Use wallpaper",
+            "pickOnScreen": "Pick on screen",
+            "customSurfaces": "Gruvbox surfaces · custom accent",
+            "invalidHex": "Enter a hex color, for example #c49c84.",
+            "reset": "Reset",
+            "ready": "ready",
+            "up": "up %1",
+            "appearance": "Appearance",
+            "wallpaperAccent": "Wallpaper accent",
+            "customAccent": "Custom accent",
+            "noMedia": "No Media",
+            "nothingPlaying": "Nothing playing",
+            "notifications": "Notifications",
+            "notificationsCount": "Notifications (%1)",
+            "clear": "Clear",
+            "dndOn": "Do not disturb is on",
+            "noNotifications": "No notifications",
+            "notifHint": "Notifications from apps show up here",
+            "wifi": "Wi-Fi",
+            "bluetooth": "Bluetooth",
+            "night": "Night",
+            "caffeine": "Caffeine",
+            "obs": "OBS",
+            "dnd": "DND",
+            "themeLoadError": "Could not update the bar theme.",
+            "accentReset": "Back to teal",
+            "language": "Language",
+            "notification": "Notification",
+            "pick": "Pick"
+        }
+    })
+
+    function tr(key, first, second) {
+        var table = strings[language] || strings.vi
+        var value = table[key]
+        if (value === undefined)
+            return key
+        if (first !== undefined)
+            value = value.replace("%1", String(first))
+        if (second !== undefined)
+            value = value.replace("%2", String(second))
+        return value
+    }
+
+    readonly property var weekdayLabels: language === "vi"
+        ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+        : ["M", "T", "W", "T", "F", "S", "S"]
+
+    // Không dựa vào locale hệ thống (máy có thể chưa cài vi_VN).
+    readonly property var monthNames: language === "vi"
+        ? ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
+           "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"]
+        : ["January", "February", "March", "April", "May", "June",
+           "July", "August", "September", "October", "November", "December"]
+
+    readonly property string dateLocale: language === "vi" ? "vi_VN" : "en_US"
+
+    function validHex(value) {
+        return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)
+    }
+
+    function validThemeId(value) {
+        return value === "gruvbox"
+            || value === "catppuccin-latte"
+            || value === "catppuccin-frappe"
+            || value === "catppuccin-macchiato"
+            || value === "catppuccin-mocha"
+    }
+
+    function flavorKey(themeId) {
+        if (typeof themeId !== "string" || themeId.indexOf("catppuccin-") !== 0)
+            return ""
+        return themeId.substring("catppuccin-".length)
+    }
+
+    readonly property var flavors: (catalogState && catalogState.flavors)
+        ? catalogState.flavors
+        : ({})
+    readonly property var accentOrder: (catalogState && Array.isArray(catalogState.accents))
+        ? catalogState.accents
+        : ["rosewater", "flamingo", "pink", "mauve", "red", "maroon", "peach",
+           "yellow", "green", "teal", "sky", "sapphire", "blue", "lavender"]
+
+    function flavorFor(themeId) {
+        var key = flavorKey(themeId)
+        return key !== "" && flavors[key] ? flavors[key] : null
+    }
+
+    function defaultAccentFor(themeId) {
+        if (themeId === "gruvbox" || !validThemeId(themeId))
+            return "#5fb3a1"
+        var flavor = flavorFor(themeId)
+        if (flavor && flavor.accents && flavor.defaultAccent && flavor.accents[flavor.defaultAccent])
+            return flavor.accents[flavor.defaultAccent].hex
+        return "#5fb3a1"
+    }
+
+    function resolveSeed(seed, themeId) {
+        if (!validHex(seed))
+            seed = defaultAccentFor(themeId)
+        var flavor = flavorFor(themeId)
+        if (flavor && flavor.accents) {
+            var keys = Object.keys(flavor.accents)
+            for (var i = 0; i < keys.length; i++) {
+                var accent = flavor.accents[keys[i]]
+                if (accent && typeof accent.hex === "string"
+                        && accent.hex.toLowerCase() === seed.toLowerCase()) {
+                    return validHex(accent.onBase) ? accent.onBase : seed
+                }
+            }
+        }
+        return seed
+    }
+
+    function defaultThemeAccents() {
+        var result = { "gruvbox": "#5fb3a1" }
+        var ids = ["catppuccin-latte", "catppuccin-frappe", "catppuccin-macchiato", "catppuccin-mocha"]
+        for (var i = 0; i < ids.length; i++)
+            result[ids[i]] = defaultAccentFor(ids[i])
+        return result
+    }
+
+    function normalizeState(raw) {
+        var data = (raw && typeof raw === "object") ? raw : ({})
+
+        var mode = data.mode
+        if (mode !== "theme" && mode !== "wallpaper" && mode !== "custom")
+            mode = (mode === "picker") ? "wallpaper" : "theme"
+
+        var themeId = validThemeId(data.theme) ? data.theme : "gruvbox"
+        if (mode !== "theme")
+            themeId = "gruvbox"
+        var lastTheme = validThemeId(data.lastTheme)
+            ? data.lastTheme
+            : (mode === "theme" ? themeId : "gruvbox")
+
+        var themeAccents = defaultThemeAccents()
+        if (data.themeAccents && typeof data.themeAccents === "object") {
+            var keys = Object.keys(data.themeAccents)
+            for (var i = 0; i < keys.length; i++) {
+                if (validThemeId(keys[i]) && validHex(data.themeAccents[keys[i]]))
+                    themeAccents[keys[i]] = data.themeAccents[keys[i]].toLowerCase()
+            }
+        }
+
+        var fallbackAccent = validHex(data.accent) ? data.accent.toLowerCase() : ""
+        var accentSeed = validHex(data.accentSeed)
+            ? data.accentSeed.toLowerCase()
+            : (fallbackAccent !== "" ? fallbackAccent : themeAccents[themeId])
+        var customAccent = validHex(data.customAccent)
+            ? data.customAccent.toLowerCase()
+            : (fallbackAccent !== "" ? fallbackAccent : "#588cb2")
+
+        // State v1 chưa có memory theo theme. Giữ accent Gruvbox cũ ở custom,
+        // còn tab Themes quay về accent mặc định.
+        if ((parseInt(data.schema) || 1) < 2 && fallbackAccent !== "")
+            customAccent = fallbackAccent
+        if (mode === "theme" && fallbackAccent === "")
+            fallbackAccent = resolveSeed(themeAccents[themeId], themeId)
+
+        var recent = []
+        if (Array.isArray(data.recentAccents)) {
+            for (var r = 0; r < data.recentAccents.length && recent.length < 8; r++) {
+                var value = data.recentAccents[r]
+                if (validHex(value) && recent.indexOf(value.toLowerCase()) === -1)
+                    recent.push(value.toLowerCase())
+            }
+        }
+        if (recent.length === 0 && validHex(customAccent))
+            recent.push(customAccent.toLowerCase())
+
+        return {
+            "schema": 2,
+            "mode": mode,
+            "theme": themeId,
+            "lastTheme": lastTheme,
+            "accent": fallbackAccent,
+            "accentSeed": accentSeed,
+            "themeAccents": themeAccents,
+            "wallpaper": typeof data.wallpaper === "string" ? data.wallpaper : "",
+            "palette": Array.isArray(data.palette) ? data.palette : [],
+            "accentWallpaper": typeof data.accentWallpaper === "string" ? data.accentWallpaper : "",
+            "customAccent": customAccent,
+            "recentAccents": recent
+        }
+    }
+
+    function reloadCatalog() {
+        var parsed = null
+        try {
+            parsed = JSON.parse(catalogFile.text() || "{}")
+        } catch (e) {
+            parsed = null
+        }
+        catalogState = (parsed && typeof parsed === "object") ? parsed : ({})
+        refreshState()
+    }
+
+    function reloadState() {
+        var parsed = null
+        try {
+            parsed = JSON.parse(themeFile.text() || "{}")
+        } catch (e) {
+            parsed = null
+        }
+        rawState = (parsed && typeof parsed === "object") ? parsed : ({})
+        refreshState()
+    }
+
+    function refreshState() {
+        themeState = normalizeState(rawState)
+    }
+
+    // --- State đã chuẩn hoá ---
+    readonly property string mode: themeState.mode || "theme"
+    readonly property string themeId: themeState.theme || "gruvbox"
+    readonly property string lastTheme: themeState.lastTheme || "gruvbox"
+    readonly property string activeThemeId: mode === "theme" ? themeId : "gruvbox"
+    readonly property bool catppuccinActive: activeThemeId.indexOf("catppuccin-") === 0
+    readonly property string flavorKeyActive: flavorKey(activeThemeId)
+    readonly property var activeFlavor: catppuccinActive ? flavorFor(activeThemeId) : null
+
+    readonly property color accent: validHex(themeState.accent) ? themeState.accent : "#5fb3a1"
+    readonly property string accentSeed: validHex(themeState.accentSeed)
+        ? themeState.accentSeed
+        : (validHex(themeState.accent) ? themeState.accent : "#5fb3a1")
+    readonly property var themeAccents: themeState.themeAccents || defaultThemeAccents()
+    readonly property string customAccent: validHex(themeState.customAccent)
+        ? themeState.customAccent
+        : "#588cb2"
+    readonly property var recentAccents: Array.isArray(themeState.recentAccents)
+        ? themeState.recentAccents
+        : []
+    readonly property var palette: Array.isArray(themeState.palette) ? themeState.palette : []
+    readonly property string wallpaper: typeof themeState.wallpaper === "string" ? themeState.wallpaper : ""
+
+    // Tương thích tên cũ dùng ở vài component.
+    readonly property bool pickerMode: mode === "wallpaper"
+
+    readonly property int barH: 38
+    readonly property int ear: 20
+
+    // --- Bảng màu ---
+    readonly property var gruvboxColors: ({
+        "base": "#1d2021",
+        "soft": "#282828",
+        "hover": "#32302f",
+        "border": "#504945",
+        "text": "#ebdbb2",
+        "muted": "#a89984",
+        "green": "#76a88b",
+        "blue": "#7da6b8",
+        "yellow": "#d89b52",
+        "peach": "#e07a3f",
+        "red": "#ea5443",
+        "mauve": "#c4849a"
+    })
+
+    readonly property color colBg: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.base
+        : gruvboxColors.base
+    readonly property color colSoft: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.surface0
+        : gruvboxColors.soft
+    readonly property color colHover: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.surface1
+        : gruvboxColors.hover
+    readonly property color colBorder: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.surface2
+        : gruvboxColors.border
+    readonly property color colFg: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.text
+        : gruvboxColors.text
+    readonly property color colMuted: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.subtext1
+        : gruvboxColors.muted
+    readonly property color colTeal: accent
+    readonly property color colSage: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.green
+        : gruvboxColors.green
+    readonly property color colBlue: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.blue
+        : gruvboxColors.blue
+    readonly property color colAmber: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.yellow
+        : gruvboxColors.yellow
+    readonly property color colOrange: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.peach
+        : gruvboxColors.peach
+    readonly property color colRed: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.red
+        : gruvboxColors.red
+    readonly property color colPurple: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.mauve
+        : gruvboxColors.mauve
+
+    readonly property string fontFamily: "JetBrainsMono Nerd Font"
+
+    // --- Token hình học dùng chung ---
+    readonly property int radiusSm: 6
+    readonly property int radiusMd: 10
+    readonly property int radiusLg: 16
+    readonly property int gapSm: 6
+    readonly property int gapMd: 10
+    readonly property int gapLg: 14
+
+    // --- Panel ---
+    readonly property int panelW: 400
+    readonly property int notifPanelW: 380
+    readonly property int ccPanelW: 760
+    readonly property int panelPad: 14
+    readonly property int panelMaxH: 620
+
+    // --- Cỡ chữ ---
+    readonly property int fsXs: 10
+    readonly property int fsSm: 11
+    readonly property int fsMd: 12
+    readonly property int fsLg: 13
+}

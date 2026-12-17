@@ -1,0 +1,86 @@
+* {
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+}
+
+window#waybar {
+    background: transparent;
+    color: #e8d8b4;
+}
+
+.modules-left,
+.modules-center,
+.modules-right {
+    background: rgba(8, 22, 23, 0.96);
+    border: 1px solid rgba(92, 151, 135, 0.22);
+    border-radius: 10px;
+    padding: 2px 9px;
+    margin: 0 3px;
+}
+
+.modules-left {
+    margin-left: 18px;
+}
+.modules-right {
+    margin-right: 18px;
+}
+
+#custom-arch, #temperature, #pulseaudio, #clock, #workspaces,
+#network, #battery, #custom-swaync, #tray, #custom-stat-icon,
+#cpu, #memory, #power-profiles-daemon {
+    padding: 0 7px;
+    margin: 0 1px;
+}
+
+#custom-arch { color: #70d6bd; font-size: 14px; padding-left: 5px; }
+#temperature { color: #e8b98b; }
+#pulseaudio { color: #e7cb91; }
+#clock { color: #f0d7a5; font-size: 12px; padding: 0 14px; }
+#network { color: #e5a9bd; }
+#battery { color: #8bd5b5; }
+#custom-swaync { color: #e8c78e; }
+#tray { padding: 0 5px; }
+#custom-stat-icon { color: #8bd5c1; }
+#cpu { color: #e8b98b; }
+#memory { color: #c5b2df; }
+#power-profiles-daemon { color: #e8cf91; }
+
+#workspaces {
+    padding: 0 4px;
+}
+#workspaces button {
+    color: #789a91;
+    background: transparent;
+    border-radius: 6px;
+    padding: 1px 7px;
+    margin: 0 1px;
+    transition: all 160ms ease;
+}
+#workspaces button.active {
+    color: #092321;
+    background: #8bd5c1;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+#workspaces button:hover {
+    color: #f0d7a5;
+    background: rgba(139, 213, 193, 0.12);
+}
+#temperature.critical { color: #f08080; }
+
+.modules-left widget:hover,
+.modules-center widget:hover,
+.modules-right widget:hover {
+    background: rgba(139, 213, 193, 0.08);
+    border-radius: 6px;
+}
+tooltip {
+    background: #0b1919;
+    border: 1px solid #37645a;
+    border-radius: 7px;
+}
+tooltip label { color: #eadbb9; padding: 3px; }

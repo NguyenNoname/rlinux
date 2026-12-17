@@ -1,0 +1,66 @@
+# ============================================================
+# Repo backup config "sạch" cho ~/.config (Huy's Linux desktop).
+# Chiến lược: bỏ qua mọi thứ ở root, chỉ mở lại allowlist bên dưới.
+# Nhờ vậy dù chạy `git add -A` thì browser profile, cache, token...
+# cũng không bị commit nhầm lên repo public.
+# ============================================================
+/*
+!/.gitignore
+!/install.sh
+!/README.md
+!/packages.txt
+
+# --- Config được backup ---
+!/autostart/
+!/btop/
+!/cava/
+!/eww/
+!/fcitx5/
+!/ghostty/
+!/hypr/
+!/kitty/
+!/mango/
+!/mpv/
+!/networkmanager-dmenu/
+!/niri/
+!/OpenRGB/
+!/quickshell/
+!/rofi/
+!/swaync/
+!/waybar/
+!/wlogout/
+!/wofi/
+!/yay/
+!/zed/
+
+!/mimeapps.list
+!/pavucontrol.ini
+!/user-dirs.dirs
+!/user-dirs.locale
+
+# --- KHÔNG backup (nằm ngoài allowlist) ---
+# Browser/app data (nặng + chứa cookie, tài khoản):
+#   ai.opencode.desktop/  Code/  Antigravity/  antigravity/  mozilla/
+#   net.imput.helium/  zen/  xKCode/  GIMP/  libreoffice/  onlyoffice/
+#   dconf/  cosmic/  fcitx/  ibus/  pulse/  rustcord/  Thunar/  xfce4/ ...
+# Bí mật / account:
+#   opencode/ (service.json có mật khẩu), Masterstrap/ (account-manager, .salt)
+# Nested git repo (tự clone lại bằng install.sh):
+#   nvim/  (LazyVim starter)
+# Backup cũ / runtime:
+#   *.bak, btop.bak/, eww.backup-*/, hypr.bak/, kitty.bak/, *.pyc
+
+# --- Bỏ backup lồng nhau & file runtime trong các mục đã chọn ---
+/quickshell/backup/
+/hypr/*.bak
+/hypr/*.bak-*
+/waybar/.active-profile
+/waybar/.switcher.lock
+/waybar/original2/*.backup-*
+
+# --- Rác chung ---
+*.log
+*.pyc
+__pycache__/
+*~
+.DS_Store

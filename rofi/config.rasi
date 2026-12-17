@@ -1,116 +1,122 @@
-/* --- ROFI SPOTLIGHT CATPPUCCIN RICE --- */
 
 configuration {
-    modi:                       "drun,run,filebrowser";
-    show-icons:                 true;
-    icon-theme:                 "Papirus";
-    font:                       "JetBrainsMono Nerd Font 11";
-    drun-display-format:        "{name}";
-    display-drun:               " ";
-    display-run:                " ";
-    display-filebrowser:        " ";
+    modes: "drun";
+    sorting-method: "normal";
+    show-icons: true;
+    matching: "regex";
+    drun-match-fields: "name";
+    display-run: "menu:";
+    display-drun: "Launch:";
 }
+
+@theme "tokyo"
 
 * {
-    bg:                         #020204;
-    bg-alt:                     #11111b;
-    fg:                         #cdd6f4;
-    accent:                     #89b4fa;
-    select:                     #1e1e2e;
-    border-col:                 #313244;
-    
-    background-color:           transparent;
-    text-color:                 @fg;
-    margin:                     0;
-    padding:                    0;
+    font: "JetBrainMono Nerd Font";
+    background-color: transparent;
+    text-color: @fg0;
+
+    margin: 2.5px;
+    padding: 2px;
+    spacing: 2px;
 }
 
+/* ===== Window ===== */
 window {
-    transparency:               "real";
-    location:                   center;
-    anchor:                     center;
-    width:                      620px;
-    enabled:                    true;
-    border-radius:              20px;
-    border:                     2px;
-    border-color:               @accent;
-    background-color:           @bg;
-    cursor:                     "default";
+    location: center;
+    width: 500;
+    y-offset: -20;
+
+    border-radius: 6px;
+    border: 4px;
+    border-color: #C3A5E6;
+
+    background-color: rgba(30, 30, 46, 0.92);
 }
 
+/* ===== Main container ===== */
 mainbox {
-    enabled:                    true;
-    spacing:                    15px;
-    padding:                    25px;
-    background-color:           transparent;
-    children:                   [ "inputbar", "listview" ];
+    padding: 0px;
+    background-color: #1B1D2E;
 }
 
+/* ===== Input bar ===== */
 inputbar {
-    enabled:                    true;
-    spacing:                    12px;
-    padding:                    12px 16px;
-    border-radius:              12px;
-    background-color:           @bg-alt;
-    border:                     1px;
-    border-color:               @border-col;
-    children:                   [ "prompt", "entry" ];
+    background-color: #302037;
+    border-radius: 1px;
+    border: 1px;
+    border-color: rgba(90, 79, 111, 0.8);
+
+    padding: 8px 16px;
+    spacing: 8px;
 }
 
 prompt {
-    enabled:                    true;
-    background-color:           inherit;
-    text-color:                 @accent;
-    font:                       "JetBrainsMono Nerd Font 12";
+    text-color: @cyan;
+    background-color: transparent;
 }
 
 entry {
-    enabled:                    true;
-    background-color:           inherit;
-    text-color:                 @fg;
-    cursor:                     text;
-    placeholder:                "Tìm ứng dụng...";
-    placeholder-color:          #6c7086;
+    text-color: @fg0;
+    placeholder: "search";
+    placeholder-color: @cyan;
+    background-color: transparent;
 }
 
+/* ===== List ===== */
 listview {
-    enabled:                    true;
-    columns:                    1;
-    lines:                      6;
-    cycle:                      true;
-    dynamic:                    true;
-    scrollbar:                  false;
-    layout:                     vertical;
-    spacing:                    6px;
+    background-color: #1B1D2E;
+    margin: 10px 0 0;
+
+    columns: 1;
+    lines: 6;
+    fixed-height: false;
 }
 
+/* ===== Elements ===== */
 element {
-    enabled:                    true;
-    spacing:                    12px;
-    padding:                    10px 14px;
-    border-radius:              10px;
-    background-color:           transparent;
-    text-color:                 @fg;
-    cursor:                     pointer;
+    padding: 10px 6px;
+    spacing: 6px;
+    border-radius: 1px;
+
+    background-color: #1B1D2E;
 }
 
-element selected.normal {
-    background-color:           @select;
-    text-color:                 @accent;
-    border:                     1px;
-    border-color:               @accent;
+element normal urgent {
+    text-color: @red;
 }
 
+element normal active {
+    text-color: @blue;
+}
+
+element selected normal,
+element selected active {
+    background-color: rgba(138, 120, 170, 0.22);
+}
+
+/* ===== Icons & text ===== */
 element-icon {
-    background-color:           transparent;
-    size:                       32px;
-    cursor:                     inherit;
+    size: 1em;
+    vertical-align: 0.5;
 }
 
 element-text {
-    background-color:           transparent;
-    text-color:                 inherit;
-    cursor:                     inherit;
-    vertical-align:             0.5;
-    horizontal-align:           0.0;
+    text-color: inherit;
+    background-color: transparent;
+}
+
+/* ===== Message box ===== */
+message {
+    margin: 12px 0 0;
+    border-radius: 12px;
+    border: 1px;
+    border-color: rgba(90, 79, 111, 0.8);
+
+    background-color: rgba(17, 19, 24, 0.9);
+}
+
+textbox {
+    padding: 8px 24px;
+    background-color: rgba(17, 19, 24, 0.9);
 }

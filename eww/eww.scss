@@ -1,0 +1,180 @@
+* {
+  all: unset;
+  font-family: "JetBrainsMono Nerd Font", "JetBrains Mono", monospace;
+  font-size: 13px;
+  font-weight: 800;
+  min-height: 0;
+}
+
+window { background-color: transparent; }
+
+/* Converted from the supplied Waybar CSS: two separate top floating pills. */
+.main-dock, .right-dock {
+  background-color: #020204;
+  border-radius: 30px;
+  box-shadow: 0px 4px 14px rgba(0, 0, 0, 0.80);
+}
+.main-dock {
+  padding: 4px 22px;
+  transition: box-shadow 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.main-dock:hover {
+  box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.90), 0px 0px 15px rgba(180, 190, 254, 0.15);
+}
+.right-dock {
+  padding: 4px 12px;
+  transition: box-shadow 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.right-dock:hover {
+  box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.90), 0px 0px 15px rgba(137, 180, 250, 0.20);
+}
+
+button {
+  padding: 0px 12px;
+  border-radius: 10px;
+  background-color: transparent;
+  transition: background-color 250ms ease, padding 250ms ease;
+}
+button:hover { background-color: rgba(255, 255, 255, 0.06); }
+.module { padding: 0px 12px; }
+
+.arch { color: #89b4fa; font-size: 15px; padding-left: 2px; padding-right: 14px; }
+.clock { color: #cdd6f4; font-size: 13px; padding-right: 14px; }
+.network { color: #f38ba8; font-size: 13px; }
+.battery { color: #a6e3a1; font-size: 12px; }
+.notification { color: #f9e2af; font-size: 13px; }
+.arch:hover, .clock:hover, .network:hover, .battery:hover, .notification:hover {
+  padding-left: 16px;
+  padding-right: 16px;
+  background-color: rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+}
+
+.workspace-list { padding: 0px; margin: 0px 4px; }
+.workspace-button {
+  color: #9399b2;
+  padding: 2px 12px;
+  margin: 0px 2px;
+  border-radius: 16px;
+  background-color: transparent;
+  transition: background-color 300ms ease, padding 300ms ease, color 300ms ease;
+}
+.workspace-button:hover { color: #cdd6f4; background-color: rgba(255, 255, 255, 0.04); }
+.workspace-button.active {
+  color: #020204;
+  background-image: linear-gradient(135deg, #b4befe 0%, #f38ba8 50%, #f9e2af 100%);
+  font-weight: 900;
+  padding: 2px 20px;
+  box-shadow: 0px 0px 8px rgba(243, 139, 168, 0.50);
+}
+
+.tray-holder { padding: 0px 8px; margin-right: 4px; }
+.stat-toggle, .theme-switch {
+  padding: 0px 8px;
+  margin: 0px 2px;
+  border-radius: 10px;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+.stat-toggle { color: #89b4fa; font-size: 15px; }
+.stat-toggle:hover { background-color: rgba(255, 255, 255, 0.08); color: #b4befe; }
+.theme-switch { color: #cba6f7; font-size: 15px; }
+.theme-switch:hover { background-color: rgba(255, 255, 255, 0.08); color: #f5c2e7; }
+
+.stats-content { padding: 0px; }
+.stat {
+  padding: 0px 8px;
+  margin: 0px 2px;
+  border-radius: 8px;
+  transition: background-color 200ms ease;
+}
+.stat:hover { background-color: rgba(255, 255, 255, 0.08); }
+.cpu { color: #89b4fa; }
+.memory { color: #cba6f7; }
+.temperature { color: #fab387; }
+.temperature.critical { color: #f38ba8; }
+.power-profile { color: #f9e2af; padding-right: 5px; }
+
+/* ------------------------------------------------------------
+   Theme presets. Click the palette icon to cycle through these.
+   Mocha is the original palette from the supplied Waybar CSS.
+   ------------------------------------------------------------ */
+
+/* Catppuccin Mocha - original look */
+.main-dock.theme-mocha, .right-dock.theme-mocha { background-color: #020204; }
+.theme-mocha .arch, .theme-mocha .stat-toggle { color: #89b4fa; }
+.theme-mocha .clock { color: #cdd6f4; }
+.theme-mocha .network { color: #f38ba8; }
+.theme-mocha .battery { color: #a6e3a1; }
+.theme-mocha .notification, .theme-mocha .power-profile { color: #f9e2af; }
+.theme-mocha .workspace-button { color: #9399b2; }
+.theme-mocha .workspace-button:hover { color: #cdd6f4; }
+.theme-mocha .workspace-button.active {
+  color: #020204;
+  background-image: linear-gradient(135deg, #b4befe 0%, #f38ba8 50%, #f9e2af 100%);
+  box-shadow: 0px 0px 8px rgba(243, 139, 168, 0.50);
+}
+.theme-mocha .cpu { color: #89b4fa; }
+.theme-mocha .memory { color: #cba6f7; }
+.theme-mocha .temperature { color: #fab387; }
+.theme-mocha .temperature.critical { color: #f38ba8; }
+.theme-mocha .theme-switch { color: #cba6f7; }
+
+/* Catppuccin Macchiato */
+.main-dock.theme-macchiato, .right-dock.theme-macchiato { background-color: #181926; }
+.theme-macchiato .arch, .theme-macchiato .stat-toggle { color: #8aadf4; }
+.theme-macchiato .clock { color: #cad3f5; }
+.theme-macchiato .network { color: #f5bde6; }
+.theme-macchiato .battery { color: #a6da95; }
+.theme-macchiato .notification, .theme-macchiato .power-profile { color: #eed49f; }
+.theme-macchiato .workspace-button { color: #939ab7; }
+.theme-macchiato .workspace-button:hover { color: #cad3f5; }
+.theme-macchiato .workspace-button.active {
+  color: #181926;
+  background-image: linear-gradient(135deg, #b7bdf8 0%, #f5bde6 50%, #eed49f 100%);
+  box-shadow: 0px 0px 8px rgba(245, 189, 230, 0.45);
+}
+.theme-macchiato .cpu { color: #8aadf4; }
+.theme-macchiato .memory { color: #c6a0f6; }
+.theme-macchiato .temperature { color: #f5a97f; }
+.theme-macchiato .temperature.critical { color: #ed8796; }
+.theme-macchiato .theme-switch { color: #c6a0f6; }
+
+/* Catppuccin Frappe */
+.main-dock.theme-frappe, .right-dock.theme-frappe { background-color: #232634; }
+.theme-frappe .arch, .theme-frappe .stat-toggle { color: #8caaee; }
+.theme-frappe .clock { color: #c6d0f5; }
+.theme-frappe .network { color: #f4b8e4; }
+.theme-frappe .battery { color: #a6d189; }
+.theme-frappe .notification, .theme-frappe .power-profile { color: #e5c890; }
+.theme-frappe .workspace-button { color: #949cbb; }
+.theme-frappe .workspace-button:hover { color: #c6d0f5; }
+.theme-frappe .workspace-button.active {
+  color: #232634;
+  background-image: linear-gradient(135deg, #babbf1 0%, #f4b8e4 50%, #e5c890 100%);
+  box-shadow: 0px 0px 8px rgba(244, 184, 228, 0.45);
+}
+.theme-frappe .cpu { color: #8caaee; }
+.theme-frappe .memory { color: #ca9ee6; }
+.theme-frappe .temperature { color: #ef9f76; }
+.theme-frappe .temperature.critical { color: #e78284; }
+.theme-frappe .theme-switch { color: #ca9ee6; }
+
+/* Catppuccin Latte - light variant */
+.main-dock.theme-latte, .right-dock.theme-latte { background-color: #eff1f5; }
+.theme-latte .arch, .theme-latte .stat-toggle { color: #1e66f5; }
+.theme-latte .clock { color: #4c4f69; }
+.theme-latte .network { color: #ea76cb; }
+.theme-latte .battery { color: #40a02b; }
+.theme-latte .notification, .theme-latte .power-profile { color: #df8e1d; }
+.theme-latte .workspace-button { color: #8c8fa1; }
+.theme-latte .workspace-button:hover { color: #4c4f69; }
+.theme-latte .workspace-button.active {
+  color: #eff1f5;
+  background-image: linear-gradient(135deg, #7287fd 0%, #ea76cb 50%, #df8e1d 100%);
+  box-shadow: 0px 0px 8px rgba(234, 118, 203, 0.35);
+}
+.theme-latte .cpu { color: #1e66f5; }
+.theme-latte .memory { color: #8839ef; }
+.theme-latte .temperature { color: #fe640b; }
+.theme-latte .temperature.critical { color: #d20f39; }
+.theme-latte .theme-switch { color: #8839ef; }

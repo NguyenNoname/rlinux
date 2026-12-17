@@ -27,5 +27,12 @@ SELECTED=$(echo -e -n "$MENU" | rofi -dmenu -show-icons -p "󰸉 Chọn ảnh n�
 
 # Đổi wallpaper bằng awww
 if [ -n "$SELECTED" ]; then
-    awww img "$WALL_DIR/$SELECTED" --transition-type grow --transition-pos center
+    WALLPAPER="$WALL_DIR/$SELECTED"
+    awww img "$WALLPAPER" --transition-type grow --transition-pos center
+
+    # Cập nhật palette cho bar. Script tự bỏ qua accent nếu đang ở mode Gruvbox.
+    THEME_CTL="$HOME/.config/quickshell/scripts/bar-theme.py"
+    if [ -f "$THEME_CTL" ]; then
+        setsid -f python3 "$THEME_CTL" extract "$WALLPAPER" >/dev/null 2>&1
+    fi
 fi

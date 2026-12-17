@@ -1,0 +1,135 @@
+; Eww conversion of the supplied Waybar config.jsonc + style.css.
+; Layout: centered main pill and top-right stats/tray pill.
+; The stats drawer starts expanded to match the supplied screen recording.
+
+(defvar stats_open true)
+(defvar theme_name "mocha")
+
+(defpoll clock :interval "1s" :initial "00:00" `date '+%H:%M'`)
+(defpoll workspaces :interval "1s" :initial "[]" `bash $HOME/.config/eww/scripts/workspaces.sh`)
+(defpoll network_icon :interval "5s" :initial "󰤮" `bash $HOME/.config/eww/scripts/network.sh`)
+(defpoll network_tooltip :interval "5s" :initial "Network status unavailable" `bash $HOME/.config/eww/scripts/network.sh --tooltip`)
+(defpoll battery_text :interval "30s" :initial "  --%" `bash $HOME/.config/eww/scripts/battery.sh`)
+(defpoll battery_tooltip :interval "30s" :initial "Battery status unavailable" `bash $HOME/.config/eww/scripts/battery.sh --tooltip`)
+(defpoll cpu_usage :interval "2s" :initial "0" `bash $HOME/.config/eww/scripts/cpu.sh`)
+(defpoll memory_usage :interval "2s" :initial "0" `bash $HOME/.config/eww/scripts/memory.sh`)
+(defpoll temperature :interval "2s" :initial "--" `bash $HOME/.config/eww/scripts/temperature.sh`)
+(defpoll temperature_state :interval "2s" :initial "normal" `bash $HOME/.config/eww/scripts/temperature.sh --state`)
+(defpoll power_profile_icon :interval "10s" :initial "" `bash $HOME/.config/eww/scripts/power-profile.sh`)
+(defpoll power_profile_tooltip :interval "10s" :initial "Chế độ: unavailable" `bash $HOME/.config/eww/scripts/power-profile.sh --tooltip`)
+
+; Waybar ext/workspaces replacement: active/occupied workspaces from Hyprland,
+; sorted by workspace ID. Clicking a pill activates that workspace.
+(defwidget workspace-entry [id name active]
+  (button
+    :class {active ? "workspace-button active" : "workspace-button"}
+    :tooltip "Workspace ${id}"
+    :onclick "hyprctl dispatch workspace ${id}"
+    (label :text "${name}")))
+
+; modules-center, in the same order as config.jsonc:
+; custom/arch -> clock -> ext/workspaces -> network -> battery -> custom/swaync
+(defwidget main-bar []
+  (box :class "main-dock theme-${theme_name}"
+       :orientation "horizontal"
+       :space-evenly false
+       :spacing 0
+    (button :class "module arch"
+            :tooltip "Applications"
+            :onclick "rofi -show drun"
+      (label :text "󰣇"))
+
+    (button :class "module clock"
+            :tooltip "Open calendar"
+            :onclick "pkill waycal || waycal"
+      (label :text "${clock}"))
+
+    (box :class "workspace-list"
+         :orientation "horizontal"
+         :space-evenly false
+         :spacing 0
+      (for workspace in workspaces
+        (workspace-entry
+          :id {workspace.id}
+          :name {workspace.name}
+          :active {workspace.active})))
+
+    (button :class "module network"
+            :tooltip "${network_tooltip}"
+            :onclick "networkmanager_dmenu"
+      (label :text "${network_icon}"))
+
+    (button :class "module battery"
+            :tooltip "${battery_tooltip}"
+      (label :text "${battery_text}"))
+
+    (button :class "module notification"
+            :tooltip "Notifications"
+            :onclick "swaync-client -t -sw"
+      (label :text "󰂚"))))
+
+; group/stats: CPU, memory, temperature, power-profiles-daemon.
+(defwidget stats-drawer []
+  (box :class "stats-content"
+       :orientation "horizontal"
+       :space-evenly false
+       :spacing 0
+    (label :class "stat cpu"
+           :text "  ${cpu_usage}%"
+           :tooltip "CPU usage")
+    (label :class "stat memory"
+           :text "󰘚 ${memory_usage}%"
+           :tooltip "Memory usage")
+    (label :class "stat temperature ${temperature_state}"
+           :text "  ${temperature}°C"
+           :tooltip "Thermal zone 0")
+    (label :class "stat power-profile"
+           :text "${power_profile_icon}"
+           :tooltip "${power_profile_tooltip}")))
+
+; modules-right: tray + group/stats. The theme switch is an extra module
+; added at the user's request; the chevron remains the drawer control.
+(defwidget right-bar []
+  (box :class "right-dock theme-${theme_name}"
+       :orientation "horizontal"
+       :space-evenly false
+       :spacing 0
+    (box :class "tray-holder"
+         :orientation "horizontal"
+         :space-evenly false
+      (systray :orientation "horizontal"
+               :space-evenly false
+               :spacing 10
+               :icon-size 16))
+
+    (revealer :transition "slideleft"
+              :duration "400ms"
+              :reveal {stats_open}
+      (stats-drawer))
+
+    (button :class "theme-switch"
+            :tooltip "Switch theme (now: ${theme_name}); right-click resets Mocha"
+            :onclick "bash $HOME/.config/eww/scripts/theme.sh cycle"
+            :onrightclick "bash $HOME/.config/eww/scripts/theme.sh set mocha"
+      (label :text "󰏘"))
+
+    (button :class "stat-toggle"
+            :tooltip "Show/hide system stats"
+            :onclick "bash $HOME/.config/eww/scripts/toggle-stats.sh"
+      (label :text "󰅁"))))
+
+(defwindow main-dock
+  :monitor 0
+  :geometry (geometry :x "0px" :y "6px" :width "460px" :height "34px" :anchor "top center")
+  :stacking "fg"
+  :exclusive false
+  :focusable false
+  (main-bar))
+
+(defwindow right-dock
+  :monitor 0
+  :geometry (geometry :x "10px" :y "6px" :width "350px" :height "34px" :anchor "top right")
+  :stacking "fg"
+  :exclusive false
+  :focusable false
+  (right-bar))
