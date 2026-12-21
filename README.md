@@ -11,7 +11,7 @@
   <img alt="Quickshell" src="https://img.shields.io/badge/Quickshell-QML-4A90E2">
 </p>
 
-> This repository contains configuration files only. Browser profiles, tokens, passwords, and application data are not included.
+
 
 ## Preview
 
