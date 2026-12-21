@@ -5,9 +5,11 @@ import QtQuick
 import "../shared"
 import "../theme"
 
-// Menu Cài đặt riêng (tách khỏi ThemeMenu — menu màu sắc).
-// Chứa: phong cách giao diện, nền bar, ngôn ngữ, lối tắt màu sắc/hình nền,
-// không làm phiền + xoá thông báo, và các nút nguồn.
+// Menu Cài đặt riêng, bố cục học theo Settings của DarkShadowShell:
+// rail icon bên trái + header lớn (back, tiêu đề, ô tìm kiếm) + các trang
+// Giao diện / Thông báo / Hệ thống / Giới thiệu (hero + lưới thông tin máy).
+// Chức năng cũ giữ nguyên: style, nền bar, màu/theme, hình nền, ngôn ngữ,
+// DND + xoá thông báo, nút nguồn.
 PanelWindow {
     id: root
 
@@ -21,12 +23,32 @@ PanelWindow {
     property bool busy: false
     property string errorText: ""
 
-    readonly property string scriptPath: Quickshell.shellDir + "/scripts/bar-theme.py"
+    property string page: "appearance"
+    property var pageStack: []
+    property string searchQuery: ""
+    property bool searchFocused: false
 
-    // Panel cố định kích thước để nội dung không giật khi đổi style / ngôn ngữ.
-    readonly property int panelW: Math.min(540, (screen ? screen.width : 1920) - 48)
-    readonly property int panelH: Math.max(460, Math.min(720, (screen ? screen.height : 1080) - theme.barH - 56))
+    property bool aboutLoading: false
+    property var aboutData: ({
+        "os": "", "kernel": "", "desktop": "", "display": "",
+        "cpu": "", "memory": "", "gpu": "", "uptime": ""
+    })
+
+    readonly property string scriptPath: Quickshell.shellDir + "/scripts/bar-theme.py"
+    readonly property string aboutScriptPath: Quickshell.shellDir + "/scripts/cc-settings-about.sh"
+
+    // Panel rộng hơn bản cũ để đủ chỗ cho rail trái + lưới 2 cột kiểu ảnh.
+    readonly property int panelW: Math.min(680, (screen ? screen.width : 1920) - 48)
+    readonly property int panelH: Math.max(480, Math.min(650, (screen ? screen.height : 1080) - theme.barH - 40))
     readonly property bool exp: theme.expressiveStyle
+
+    // Token màu bám theme hiện tại (không hardcode xanh của tác giả).
+    readonly property color cardBg: root.theme.colSoft
+    readonly property color chipBg: root.theme.mixColor(root.theme.colSoft, root.theme.accent, 0.18)
+    readonly property color railBg: root.theme.mixColor(root.theme.colBg,
+        Qt.rgba(0, 0, 0, 1), root.theme.expressiveDark ? 0.22 : 0.06)
+    readonly property color heroTop: root.theme.mixColor(root.theme.colSoft, root.theme.accent, 0.22)
+    readonly property color heroBottom: root.theme.colSoft
 
     readonly property string themeLabel: {
         if (root.theme.mode === "wallpaper")
@@ -55,19 +77,152 @@ PanelWindow {
         ? root.controlCenter.confirmPowerAction
         : ""
 
+    function t(vi, en) {
+        return root.theme.language === "vi" ? vi : en
+    }
+
+    readonly property var navPages: [
+        { "key": "appearance", "icon": "󰏘", "vi": "Giao diện", "en": "Appearance" },
+        { "key": "notifications", "icon": "󰂚", "vi": "Thông báo", "en": "Notifications" },
+        { "key": "system", "icon": "󰐥", "vi": "Hệ thống", "en": "System" },
+        { "key": "about", "icon": "󰋼", "vi": "Giới thiệu", "en": "About" }
+    ]
+
+    function pageTitle(key) {
+        switch (key) {
+        case "notifications":
+            return root.t("Thông báo", "Notifications")
+        case "system":
+            return root.t("Hệ thống", "System")
+        case "about":
+            return root.t("Giới thiệu", "About")
+        default:
+            return root.t("Giao diện", "Appearance")
+        }
+    }
+
+    function norm(s) {
+        return String(s).toLowerCase()
+            .replace(/[àáạảãâầấậẩẫăằắặẳẵ]/g, "a")
+            .replace(/[èéẹẻẽêềếệểễ]/g, "e")
+            .replace(/[ìíịỉĩ]/g, "i")
+            .replace(/[òóọỏõôồốộổỗơờớợởỡ]/g, "o")
+            .replace(/[ùúụủũưừứựửữ]/g, "u")
+            .replace(/[ỳýỵỷỹ]/g, "y")
+            .replace(/đ/g, "d")
+    }
+
+    readonly property var searchItems: [
+        { "id": "page:appearance", "icon": "󰏘",
+          "title": root.t("Giao diện", "Appearance"),
+          "sub": root.t("Phong cách, nền bar, màu sắc, hình nền, ngôn ngữ",
+              "Style, bar background, colors, wallpaper, language") },
+        { "id": "page:notifications", "icon": "󰂚",
+          "title": root.t("Thông báo", "Notifications"),
+          "sub": root.t("Không làm phiền, xoá thông báo",
+              "Do not disturb, clear notifications") },
+        { "id": "page:system", "icon": "󰐥",
+          "title": root.t("Hệ thống", "System"),
+          "sub": root.t("Khoá, ngủ, đăng xuất, khởi động lại, tắt máy",
+              "Lock, suspend, log out, reboot, shut down") },
+        { "id": "page:about", "icon": "󰋼",
+          "title": root.t("Giới thiệu", "About"),
+          "sub": root.t("Thông tin máy và phiên bản", "System information and version") },
+        { "id": "act:theme", "icon": "󰏘",
+          "title": root.t("Màu sắc & theme", "Colors & themes"),
+          "sub": root.t("Đổi theme và màu accent", "Change theme and accent color") },
+        { "id": "act:wallpaper", "icon": "󰸉",
+          "title": root.t("Hình nền", "Wallpaper"),
+          "sub": root.t("Chọn hình nền", "Choose wallpaper") },
+        { "id": "act:style-expressive", "icon": "󰏘",
+          "title": root.t("Phong cách Giống video", "Video style"),
+          "sub": root.t("Material 3 Expressive", "Material 3 Expressive") },
+        { "id": "act:style-classic", "icon": "󰏘",
+          "title": root.t("Phong cách Của mình", "Original style"),
+          "sub": root.t("Bản gốc · viền mảnh, bo vừa", "Original · fine borders, medium radius") },
+        { "id": "act:barbg-default", "icon": "󰌽",
+          "title": root.t("Nền bar đen mặc định", "Default black bar"),
+          "sub": "#000000" },
+        { "id": "act:barbg-theme", "icon": "󰌽",
+          "title": root.t("Nền bar theo theme", "Theme bar background"),
+          "sub": root.t("Đen theo base của theme", "Base color of the theme") },
+        { "id": "act:lang-vi", "icon": "󰗊",
+          "title": "Tiếng Việt",
+          "sub": root.t("Ngôn ngữ giao diện", "Interface language") },
+        { "id": "act:lang-en", "icon": "󰗊",
+          "title": "English",
+          "sub": root.t("Ngôn ngữ giao diện", "Interface language") },
+        { "id": "act:dnd", "icon": "󰂛",
+          "title": root.t("Không làm phiền", "Do not disturb"),
+          "sub": root.t("Bật / tắt DND", "Toggle DND") },
+        { "id": "act:clear-notifs", "icon": "󰂛",
+          "title": root.t("Xoá thông báo", "Clear notifications"),
+          "sub": root.t("Xoá tất cả thông báo hiện tại", "Clear all current notifications") },
+        { "id": "act:lock", "icon": "",
+          "title": root.t("Khoá màn hình", "Lock"), "sub": root.t("Nguồn", "Power") },
+        { "id": "act:suspend", "icon": "",
+          "title": root.t("Ngủ", "Suspend"), "sub": root.t("Nguồn", "Power") },
+        { "id": "act:logout", "icon": "󰍃",
+          "title": root.t("Đăng xuất", "Log out"), "sub": root.t("Nguồn", "Power") },
+        { "id": "act:reboot", "icon": "󰜉",
+          "title": root.t("Khởi động lại", "Reboot"), "sub": root.t("Nguồn", "Power") },
+        { "id": "act:shutdown", "icon": "󰐥",
+          "title": root.t("Tắt máy", "Shut down"), "sub": root.t("Nguồn", "Power") }
+    ]
+
+    readonly property var searchResults: {
+        var q = root.norm(root.searchQuery.trim())
+        if (q === "")
+            return []
+        var out = []
+        for (var i = 0; i < root.searchItems.length; i++) {
+            var item = root.searchItems[i]
+            if (root.norm(item.title).indexOf(q) !== -1
+                    || root.norm(item.sub).indexOf(q) !== -1)
+                out.push(item)
+        }
+        return out
+    }
+
+    readonly property var aboutCards: [
+        { "icon": "󰌽", "label": root.t("Hệ điều hành", "System"),
+          "value": root.aboutData.os !== "" ? root.aboutData.os : "…" },
+        { "icon": "󰖲", "label": "Desktop",
+          "value": root.aboutData.desktop !== "" ? root.aboutData.desktop : "…" },
+        { "icon": "󰟀", "label": "Kernel",
+          "value": root.aboutData.kernel !== "" ? root.aboutData.kernel : "…" },
+        { "icon": "󰍹", "label": root.t("Màn hình", "Display"),
+          "value": root.aboutData.display !== "" ? root.aboutData.display : "…" },
+        { "icon": "󰻠", "label": "CPU",
+          "value": root.aboutData.cpu !== "" ? root.aboutData.cpu : "…" },
+        { "icon": "󰍛", "label": "RAM",
+          "value": root.aboutData.memory !== "" ? root.aboutData.memory : "…" },
+        { "icon": "󰢮", "label": "GPU",
+          "value": root.aboutData.gpu !== "" ? root.aboutData.gpu : "…" },
+        { "icon": "󱑎", "label": root.t("Hoạt động", "Uptime"),
+          "value": root.aboutData.uptime !== "" ? root.aboutData.uptime : "…" }
+    ]
+
     function open() {
         if (controlCenter)
             controlCenter.close()
         if (themeMenu)
             themeMenu.close()
         errorText = ""
+        searchQuery = ""
+        searchInput.text = ""
+        pageStack = []
         isOpen = true
         contentFlick.contentY = 0
+        if (page === "about")
+            refreshAbout()
         Qt.callLater(function() { keyCatcher.forceActiveFocus() })
     }
 
     function close() {
         isOpen = false
+        searchQuery = ""
+        searchInput.text = ""
     }
 
     function toggle() {
@@ -75,6 +230,106 @@ PanelWindow {
             close()
         else
             open()
+    }
+
+    function setPage(key) {
+        if (root.page === key)
+            return
+        root.page = key
+        root.searchQuery = ""
+        searchInput.text = ""
+        contentFlick.contentY = 0
+        if (key === "about")
+            refreshAbout()
+    }
+
+    function navigate(key) {
+        if (root.page === key) {
+            contentFlick.contentY = 0
+            return
+        }
+        var stack = root.pageStack.slice()
+        stack.push(root.page)
+        root.pageStack = stack
+        setPage(key)
+    }
+
+    function back() {
+        if (root.searchQuery !== "") {
+            root.searchQuery = ""
+            searchInput.text = ""
+            return
+        }
+        var stack = root.pageStack.slice()
+        if (stack.length > 0) {
+            var prev = stack.pop()
+            root.pageStack = stack
+            setPage(prev)
+        } else {
+            root.close()
+        }
+    }
+
+    function selectSearchResult(id) {
+        root.searchQuery = ""
+        searchInput.text = ""
+        if (id.indexOf("page:") === 0) {
+            navigate(id.substring(5))
+            return
+        }
+        var act = id.substring(4)
+        if (act === "theme") {
+            openThemeMenu()
+        } else if (act === "wallpaper") {
+            openWallpaperPicker()
+        } else if (act === "style-expressive") {
+            setStyle("expressive")
+        } else if (act === "style-classic") {
+            setStyle("classic")
+        } else if (act === "barbg-default") {
+            setBarBg("default")
+        } else if (act === "barbg-theme") {
+            setBarBg("theme")
+        } else if (act === "lang-vi") {
+            setLanguage("vi")
+        } else if (act === "lang-en") {
+            setLanguage("en")
+        } else if (act === "dnd") {
+            if (notifManager)
+                notifManager.dndOn = !notifManager.dndOn
+        } else if (act === "clear-notifs") {
+            if (notifManager)
+                notifManager.clearAll()
+        } else {
+            triggerPower(act)
+        }
+    }
+
+    function handleAboutLine(line) {
+        var idx = line.indexOf("|")
+        if (idx <= 0)
+            return
+        var key = line.slice(0, idx)
+        var value = line.slice(idx + 1).trim()
+        var data = {}
+        for (var k in root.aboutData)
+            data[k] = root.aboutData[k]
+        data[key] = value
+        root.aboutData = data
+    }
+
+    function refreshAbout() {
+        if (aboutProc.running)
+            return
+        aboutLoading = true
+        aboutProc.running = true
+    }
+
+    function openUrl(url) {
+        if (urlProc.running)
+            return
+        urlProc.command = ["xdg-open", url]
+        urlProc.running = true
     }
 
     function runCtl(args) {
@@ -196,6 +451,27 @@ PanelWindow {
         }
     }
 
+    Process {
+        id: aboutProc
+        running: false
+        command: ["bash", root.aboutScriptPath]
+
+        stdout: SplitParser {
+            onRead: function(line) {
+                root.handleAboutLine(line)
+            }
+        }
+
+        onExited: function(exitCode, exitStatus) {
+            root.aboutLoading = false
+        }
+    }
+
+    Process {
+        id: urlProc
+        running: false
+    }
+
     // Nuốt phím Esc khi menu mở.
     Item {
         id: keyCatcher
@@ -245,7 +521,9 @@ PanelWindow {
         Rectangle {
             id: card
             width: parent.width
-            height: root.panelH
+            // Co theo nội dung trang (tối thiểu 340 để rail không chồng nút đóng,
+            // tối đa panelH); reveal.height lo phần animation mượt.
+            height: Math.max(340, Math.min(root.panelH, 122 + pageColumn.implicitHeight))
             radius: root.theme.radiusLg
             color: root.theme.colBg
             border.width: root.exp ? 0 : 1
@@ -264,284 +542,505 @@ PanelWindow {
                 anchors.fill: parent
             }
 
-            Column {
-                id: layout
-                anchors.fill: parent
-                anchors.margins: 16
-                spacing: 10
+            // ── Rail trái ──────────────────────────────────────────────
+            Rectangle {
+                id: rail
+                z: 4
+                width: 62
+                height: parent.height
+                color: root.railBg
 
-                // ── Header ─────────────────────────────────────────────
+                Rectangle {
+                    anchors.right: parent.right
+                    width: 1
+                    height: parent.height
+                    color: root.theme.colBorder
+                    opacity: 0.45
+                }
+
+                Column {
+                    anchors.top: parent.top
+                    anchors.topMargin: 18
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 8
+
+                    // Logo vuông bo tròn giống nút đầu rail của DarkShadowShell.
+                    Rectangle {
+                        width: 36
+                        height: 36
+                        radius: 18
+                        color: root.theme.accent
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒓"
+                            color: root.theme.onAccent
+                            font.family: root.theme.fontFamily
+                            font.pixelSize: 17
+                        }
+                    }
+
+                    Item {
+                        width: 1
+                        height: 4
+                    }
+
+                    Repeater {
+                        model: root.navPages
+
+                        delegate: Item {
+                            id: navItem
+                            required property var modelData
+
+                            readonly property bool active: root.page === modelData.key
+                            readonly property bool hovered: navMouse.containsMouse
+
+                            width: 46
+                            height: 42
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: 42
+                                height: 42
+                                radius: 14
+                                color: navItem.active
+                                    ? root.theme.colAccentSoft
+                                    : (navItem.hovered ? root.theme.colHover : "transparent")
+                                Behavior on color { ColorAnimation { duration: 130 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: navItem.modelData.icon
+                                    color: navItem.active
+                                        ? root.theme.onAccentSoft
+                                        : (navItem.hovered
+                                            ? root.theme.colFg : root.theme.colMuted)
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: 18
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+                                }
+                            }
+
+                            // Tooltip tên trang khi rê chuột.
+                            Rectangle {
+                                visible: navItem.hovered
+                                z: 10
+                                x: navItem.width + 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: navTip.implicitWidth + 18
+                                height: 26
+                                radius: 13
+                                color: root.theme.colRaised
+                                border.width: 1
+                                border.color: root.theme.colBorder
+
+                                Text {
+                                    id: navTip
+                                    anchors.centerIn: parent
+                                    text: root.t(navItem.modelData.vi, navItem.modelData.en)
+                                    color: root.theme.colFg
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+                            }
+
+                            MouseArea {
+                                id: navMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.navigate(navItem.modelData.key)
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 16
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 42
+                    height: 42
+                    radius: 14
+                    color: railClose.containsMouse ? root.theme.colHover : "transparent"
+
+                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: ""
+                        color: root.theme.colMuted
+                        font.family: root.theme.fontFamily
+                        font.pixelSize: 12
+                    }
+
+                    MouseArea {
+                        id: railClose
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.close()
+                    }
+                }
+            }
+
+            // ── Vùng nội dung ──────────────────────────────────────────
+            Item {
+                id: contentArea
+                anchors.left: rail.right
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: 14
+                anchors.rightMargin: 16
+                anchors.topMargin: 14
+                anchors.bottomMargin: 12
+
+                // Header: back + overline + tiêu đề lớn + ô tìm kiếm.
                 Item {
                     id: headerRow
-                    width: parent.width
-                    height: 40
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 64
 
                     Row {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 9
+                        spacing: 12
 
                         Rectangle {
                             width: 36
                             height: 36
-                            radius: root.exp ? width / 2 : 9
-                            color: root.exp
-                                ? root.theme.accent
-                                : Qt.rgba(root.theme.accent.r, root.theme.accent.g,
-                                    root.theme.accent.b, 0.14)
-                            border.width: root.exp ? 0 : 1
-                            border.color: Qt.rgba(root.theme.accent.r, root.theme.accent.g,
-                                root.theme.accent.b, 0.40)
+                            radius: 18
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: backArea.containsMouse ? root.theme.colHover : root.cardBg
+                            border.width: 1
+                            border.color: root.theme.colBorder
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "󰒓"
-                                color: root.exp ? root.theme.onAccent : root.theme.accent
+                                text: "󰁍"
+                                color: root.theme.colFg
                                 font.family: root.theme.fontFamily
-                                font.pixelSize: 15
+                                font.pixelSize: 16
+                            }
+
+                            MouseArea {
+                                id: backArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.back()
                             }
                         }
 
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 1
+                            spacing: 0
 
                             Text {
-                                text: root.theme.tr("settings")
-                                color: root.theme.colFg
+                                text: root.t("CÀI ĐẶT", "SETTINGS")
+                                color: root.theme.colMuted
                                 font.family: root.theme.fontFamily
-                                font.pixelSize: root.theme.fsLg
+                                font.pixelSize: 8
                                 font.bold: true
+                                font.letterSpacing: 1.4
                             }
 
                             Text {
-                                text: root.theme.tr("settingsSubtitle")
-                                color: root.theme.colMuted
+                                text: root.searchQuery.trim() !== ""
+                                    ? root.t("Tìm kiếm", "Search")
+                                    : root.pageTitle(root.page)
+                                color: root.theme.colFg
                                 font.family: root.theme.fontFamily
-                                font.pixelSize: root.theme.fsXs
+                                font.pixelSize: 24
+                                font.bold: true
                             }
                         }
                     }
 
+                    // Ô tìm kiếm dạng pill, lọc các mục cài đặt.
                     Rectangle {
-                        width: root.exp ? 28 : 26
-                        height: root.exp ? 28 : 26
-                        radius: root.exp ? width / 2 : 7
+                        id: searchPill
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        color: closeArea.containsMouse ? root.theme.colHover : "transparent"
+                        width: 176
+                        height: 36
+                        radius: 18
+                        color: root.searchFocused
+                            ? root.theme.mixColor(root.cardBg, root.theme.accent, 0.16)
+                            : root.cardBg
+                        border.width: 1
+                        border.color: root.searchFocused
+                            ? root.theme.accent : root.theme.colBorder
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: ""
-                            color: closeArea.containsMouse
-                                ? root.theme.colFg
-                                : root.theme.colMuted
-                            font.family: root.theme.fontFamily
-                            font.pixelSize: 11
+                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 10
+                            spacing: 6
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󰍉"
+                                color: root.searchFocused
+                                    ? root.theme.accent : root.theme.colMuted
+                                font.family: root.theme.fontFamily
+                                font.pixelSize: 14
+                            }
+
+                            TextInput {
+                                id: searchInput
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 20
+                                height: 22
+                                color: root.theme.colFg
+                                selectionColor: root.theme.accent
+                                selectedTextColor: root.theme.onAccent
+                                font.family: root.theme.fontFamily
+                                font.pixelSize: 11
+                                verticalAlignment: TextInput.AlignVCenter
+                                clip: true
+                                selectByMouse: true
+                                onTextEdited: root.searchQuery = text
+                                onActiveFocusChanged: root.searchFocused = activeFocus
+                                Keys.onEscapePressed: function(event) {
+                                    if (root.searchQuery !== "") {
+                                        root.searchQuery = ""
+                                        searchInput.text = ""
+                                    } else {
+                                        root.close()
+                                    }
+                                    event.accepted = true
+                                }
+                            }
                         }
 
-                        MouseArea {
-                            id: closeArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.close()
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 32
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: searchInput.text === ""
+                            text: root.t("Tìm cài đặt…", "Search settings…")
+                            color: root.theme.colMuted
+                            opacity: 0.75
+                            font.family: root.theme.fontFamily
+                            font.pixelSize: 10
                         }
                     }
                 }
 
-                // ── Status (luôn giữ 16px để layout không nhảy) ─────────
+                // Thanh trạng thái / footer.
                 Item {
-                    id: statusRow
-                    width: parent.width
-                    height: 16
+                    id: footerRow
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 18
 
                     Row {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 34
                         spacing: 6
-                        visible: root.busy
 
                         Rectangle {
                             width: 6
                             height: 6
                             radius: 3
-                            color: root.theme.accent
                             anchors.verticalCenter: parent.verticalCenter
+                            color: !root.busy && root.errorText !== ""
+                                ? root.theme.colRed : root.theme.accent
                         }
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.theme.tr("working")
-                            color: root.theme.colMuted
+                            width: parent.width - 14
+                            elide: Text.ElideRight
+                            text: root.busy
+                                ? root.theme.tr("working")
+                                : (root.errorText !== "" ? root.errorText : root.summary)
+                            color: !root.busy && root.errorText !== ""
+                                ? root.theme.colRed : root.theme.colMuted
                             font.family: root.theme.fontFamily
-                            font.pixelSize: root.theme.fsXs
+                            font.pixelSize: 9
                         }
                     }
 
                     Text {
-                        visible: !root.busy && root.errorText !== ""
-                        anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        elide: Text.ElideRight
-                        text: root.errorText
-                        color: root.theme.colRed
+                        text: "Esc"
+                        color: root.theme.colMuted
                         font.family: root.theme.fontFamily
-                        font.pixelSize: root.theme.fsXs
+                        font.pixelSize: 9
                     }
                 }
 
-                // ── Nội dung cuộn, panel cố định chiều cao ─────────────
+                // Vùng trang cuộn.
                 Item {
                     id: viewport
-                    width: parent.width
-                    height: layout.height - headerRow.height - statusRow.height
-                        - separator.height - footerRow.height - layout.spacing * 4
+                    anchors.top: headerRow.bottom
+                    anchors.bottom: footerRow.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.topMargin: 8
+                    anchors.bottomMargin: 6
                     clip: true
 
                     Flickable {
                         id: contentFlick
                         anchors.fill: parent
                         contentWidth: width
-                        contentHeight: settingsColumn.implicitHeight
+                        contentHeight: pageColumn.implicitHeight
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
 
                         Column {
-                            id: settingsColumn
+                            id: pageColumn
                             width: contentFlick.width - 8
-                            spacing: 10
+                            spacing: 12
 
-                            // ── Giao diện ──────────────────────────────
-                            Text {
-                                text: root.theme.tr("sectionAppearance")
-                                color: root.theme.colMuted
-                                font.family: root.theme.fontFamily
-                                font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 1
-                            }
-
-                            StylePicker {
+                            // ── Trang kết quả tìm kiếm ────────────────────
+                            Column {
+                                visible: root.searchQuery.trim() !== ""
                                 width: parent.width
-                                theme: root.theme
-                                current: root.theme.styleMode
-                                onPicked: function(mode) { root.setStyle(mode) }
-                            }
-
-                            BarBgPicker {
-                                width: parent.width
-                                theme: root.theme
-                                current: root.theme.barBgMode
-                                onPicked: function(mode) { root.setBarBg(mode) }
-                            }
-
-                            // ── Ngôn ngữ ───────────────────────────────
-                            Item {
-                                width: parent.width
-                                height: 12
+                                spacing: 10
 
                                 Text {
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: root.theme.tr("sectionLanguage")
+                                    visible: root.searchResults.length > 0
+                                    text: root.t("KẾT QUẢ", "RESULTS")
                                     color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
                                     font.pixelSize: 9
                                     font.bold: true
-                                    font.letterSpacing: 1
+                                    font.letterSpacing: 1.1
                                 }
 
-                                Text {
-                                    anchors.right: parent.right
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 150
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    horizontalAlignment: Text.AlignRight
-                                    elide: Text.ElideRight
-                                    text: root.theme.tr("languageHint")
-                                    color: root.theme.colMuted
-                                    opacity: 0.72
-                                    font.family: root.theme.fontFamily
-                                    font.pixelSize: 8
-                                }
-                            }
+                                Repeater {
+                                    model: root.searchResults
 
-                            Rectangle {
-                                width: parent.width
-                                height: root.exp ? 46 : 38
-                                radius: root.exp ? height / 2 : root.theme.radiusChip
-                                color: root.exp ? root.theme.colWell : root.theme.colSoft
-                                border.width: root.exp ? 0 : 1
-                                border.color: root.theme.colBorder
+                                    delegate: Rectangle {
+                                        required property var modelData
 
-                                Row {
-                                    anchors.fill: parent
-                                    anchors.margins: root.exp ? 4 : 3
-                                    spacing: 4
+                                        width: pageColumn.width
+                                        height: 58
+                                        radius: 18
+                                        color: resultArea.containsMouse
+                                            ? root.theme.colHover : root.cardBg
+                                        border.width: 1
+                                        border.color: root.theme.colBorder
 
-                                    Repeater {
-                                        model: [
-                                            { "code": "vi", "label": "Tiếng Việt" },
-                                            { "code": "en", "label": "English" }
-                                        ]
+                                        Behavior on color { ColorAnimation { duration: 120 } }
 
-                                        delegate: Rectangle {
-                                            required property var modelData
+                                        Row {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 12
+                                            anchors.rightMargin: 12
+                                            spacing: 10
 
-                                            readonly property bool active:
-                                                root.theme.language === modelData.code
+                                            Rectangle {
+                                                width: 34
+                                                height: 34
+                                                radius: 17
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: root.chipBg
 
-                                            width: (parent.width - 4) / 2
-                                            height: parent.height
-                                            radius: root.exp ? height / 2 : 7
-                                            color: active
-                                                ? (root.exp
-                                                    ? root.theme.accent
-                                                    : Qt.rgba(root.theme.accent.r,
-                                                        root.theme.accent.g,
-                                                        root.theme.accent.b, 0.30))
-                                                : "transparent"
-                                            border.width: active && !root.exp ? 1 : 0
-                                            border.color: Qt.rgba(root.theme.accent.r,
-                                                root.theme.accent.g,
-                                                root.theme.accent.b, 0.7)
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: modelData.icon
+                                                    color: root.theme.accent
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 15
+                                                }
+                                            }
 
-                                            Behavior on color { ColorAnimation { duration: 120 } }
+                                            Column {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: parent.width - 34 - 10 - 14
+                                                spacing: 1
+
+                                                Text {
+                                                    width: parent.width
+                                                    elide: Text.ElideRight
+                                                    text: modelData.title
+                                                    color: root.theme.colFg
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 12
+                                                    font.bold: true
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    elide: Text.ElideRight
+                                                    text: modelData.sub
+                                                    color: root.theme.colMuted
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 9
+                                                }
+                                            }
 
                                             Text {
-                                                anchors.centerIn: parent
-                                                text: modelData.label
-                                                color: active
-                                                    ? (root.exp
-                                                        ? root.theme.onAccent
-                                                        : root.theme.colFg)
-                                                    : root.theme.colMuted
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "›"
+                                                color: root.theme.colMuted
                                                 font.family: root.theme.fontFamily
-                                                font.pixelSize: root.theme.fsSm
-                                                font.bold: active
+                                                font.pixelSize: 16
                                             }
+                                        }
 
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.setLanguage(modelData.code)
-                                            }
+                                        MouseArea {
+                                            id: resultArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.selectSearchResult(modelData.id)
                                         }
                                     }
                                 }
-                            }
-
-                            // ── Màu sắc & hình nền ─────────────────────
-                            Item {
-                                width: parent.width
-                                height: 12
 
                                 Text {
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: root.searchResults.length === 0
+                                    width: parent.width
+                                    height: 84
+                                    verticalAlignment: Text.AlignVCenter
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: root.t("Không tìm thấy cài đặt nào",
+                                        "No settings found")
+                                    color: root.theme.colMuted
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: 11
+                                }
+                            }
+
+                            // ── Trang Giao diện ──────────────────────────
+                            Column {
+                                visible: root.searchQuery.trim() === ""
+                                    && root.page === "appearance"
+                                width: parent.width
+                                spacing: 14
+
+                                StylePicker {
+                                    width: parent.width
+                                    theme: root.theme
+                                    current: root.theme.styleMode
+                                    onPicked: function(mode) { root.setStyle(mode) }
+                                }
+
+                                BarBgPicker {
+                                    width: parent.width
+                                    theme: root.theme
+                                    current: root.theme.barBgMode
+                                    onPicked: function(mode) { root.setBarBg(mode) }
+                                }
+
+                                Text {
                                     text: root.theme.tr("sectionColors")
                                     color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
@@ -550,301 +1049,482 @@ PanelWindow {
                                     font.letterSpacing: 1
                                 }
 
-                                Text {
-                                    anchors.right: parent.right
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 190
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    horizontalAlignment: Text.AlignRight
-                                    elide: Text.ElideRight
-                                    text: root.theme.tr("colorsHint")
-                                    color: root.theme.colMuted
-                                    opacity: 0.72
-                                    font.family: root.theme.fontFamily
-                                    font.pixelSize: 8
-                                }
-                            }
+                                Row {
+                                    width: parent.width
+                                    spacing: 10
 
-                            Row {
-                                width: parent.width
-                                spacing: 8
-
-                                // Mở ThemeMenu (màu sắc / theme / accent)
-                                Rectangle {
-                                    width: (parent.width - 8) / 2
-                                    height: 66
-                                    radius: root.exp ? 22 : root.theme.radiusMd
-                                    color: colorsArea.containsMouse
-                                        ? root.theme.colHover
-                                        : root.theme.colSoft
-                                    border.width: root.exp ? 0 : 1
-                                    border.color: root.theme.colBorder
-
-                                    Behavior on color { ColorAnimation { duration: 130 } }
-
+                                    // Mở ThemeMenu.
                                     Rectangle {
-                                        id: colorsChip
-                                        x: 10
-                                        width: 34
-                                        height: 34
-                                        radius: root.exp ? 17 : 9
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        color: root.exp
-                                            ? root.theme.accent
-                                            : Qt.rgba(root.theme.accent.r,
-                                                root.theme.accent.g,
-                                                root.theme.accent.b, 0.16)
+                                        width: (parent.width - 10) / 2
+                                        height: 86
+                                        radius: 20
+                                        color: colorsArea.containsMouse
+                                            ? root.theme.colHover : root.cardBg
+                                        border.width: 1
+                                        border.color: root.theme.colBorder
 
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "󰏘"
-                                            color: root.exp
-                                                ? root.theme.onAccent
-                                                : root.theme.accent
-                                            font.family: root.theme.fontFamily
-                                            font.pixelSize: 14
+                                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                                        Row {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 12
+                                            anchors.rightMargin: 12
+                                            spacing: 10
+
+                                            Rectangle {
+                                                width: 38
+                                                height: 38
+                                                radius: 19
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: root.chipBg
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "󰏘"
+                                                    color: root.theme.accent
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 16
+                                                }
+                                            }
+
+                                            Column {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: parent.width - 48
+                                                spacing: 1
+
+                                                Text {
+                                                    width: parent.width
+                                                    elide: Text.ElideRight
+                                                    text: root.theme.tr("colorsTheme")
+                                                    color: root.theme.colMuted
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 9
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    elide: Text.ElideRight
+                                                    text: root.themeLabel
+                                                    color: root.theme.colFg
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 12
+                                                    font.bold: true
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    elide: Text.ElideRight
+                                                    text: root.accentHex
+                                                    color: root.theme.colMuted
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 9
+                                                }
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: colorsArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.openThemeMenu()
                                         }
                                     }
 
-                                    Column {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        x: colorsChip.x + colorsChip.width + 9
-                                        width: parent.width - x - 10
-                                        spacing: 1
-
-                                        Text {
-                                            width: parent.width
-                                            elide: Text.ElideRight
-                                            text: root.theme.tr("colorsTheme")
-                                            color: root.theme.colFg
-                                            font.family: root.theme.fontFamily
-                                            font.pixelSize: root.theme.fsSm
-                                            font.bold: true
-                                        }
-
-                                        Text {
-                                            width: parent.width
-                                            elide: Text.ElideRight
-                                            text: root.themeLabel + " · " + root.accentHex
-                                            color: root.theme.colMuted
-                                            font.family: root.theme.fontFamily
-                                            font.pixelSize: 8
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: colorsArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.openThemeMenu()
-                                    }
-                                }
-
-                                // Mở bảng chọn hình nền
-                                Rectangle {
-                                    width: (parent.width - 8) / 2
-                                    height: 66
-                                    radius: root.exp ? 22 : root.theme.radiusMd
-                                    color: wallpaperArea.containsMouse
-                                        ? root.theme.colHover
-                                        : root.theme.colSoft
-                                    border.width: root.exp ? 0 : 1
-                                    border.color: root.theme.colBorder
-
-                                    Behavior on color { ColorAnimation { duration: 130 } }
-
+                                    // Mở bảng chọn hình nền.
                                     Rectangle {
-                                        id: wallpaperChip
-                                        x: 10
-                                        width: 34
-                                        height: 34
-                                        radius: root.exp ? 17 : 9
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        color: root.exp
-                                            ? root.theme.accent
-                                            : Qt.rgba(root.theme.accent.r,
-                                                root.theme.accent.g,
-                                                root.theme.accent.b, 0.16)
+                                        width: (parent.width - 10) / 2
+                                        height: 86
+                                        radius: 20
+                                        color: wallpaperArea.containsMouse
+                                            ? root.theme.colHover : root.cardBg
+                                        border.width: 1
+                                        border.color: root.theme.colBorder
 
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "󰸉"
-                                            color: root.exp
-                                                ? root.theme.onAccent
-                                                : root.theme.accent
-                                            font.family: root.theme.fontFamily
-                                            font.pixelSize: 14
+                                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                                        Row {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 12
+                                            anchors.rightMargin: 12
+                                            spacing: 10
+
+                                            Rectangle {
+                                                width: 38
+                                                height: 38
+                                                radius: 19
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: root.chipBg
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "󰸉"
+                                                    color: root.theme.accent
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 16
+                                                }
+                                            }
+
+                                            Column {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: parent.width - 48
+                                                spacing: 1
+
+                                                Text {
+                                                    width: parent.width
+                                                    elide: Text.ElideRight
+                                                    text: root.theme.tr("tabWallpaper")
+                                                    color: root.theme.colMuted
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 9
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    elide: Text.ElideRight
+                                                    text: root.wallpaperName
+                                                    color: root.theme.colFg
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 12
+                                                    font.bold: true
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    elide: Text.ElideRight
+                                                    text: root.t("Bấm để chọn", "Tap to choose")
+                                                    color: root.theme.colMuted
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 9
+                                                }
+                                            }
                                         }
-                                    }
 
-                                    Column {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        x: wallpaperChip.x + wallpaperChip.width + 9
-                                        width: parent.width - x - 10
-                                        spacing: 1
-
-                                        Text {
-                                            width: parent.width
-                                            elide: Text.ElideRight
-                                            text: root.theme.tr("tabWallpaper")
-                                            color: root.theme.colFg
-                                            font.family: root.theme.fontFamily
-                                            font.pixelSize: root.theme.fsSm
-                                            font.bold: true
+                                        MouseArea {
+                                            id: wallpaperArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.openWallpaperPicker()
                                         }
-
-                                        Text {
-                                            width: parent.width
-                                            elide: Text.ElideRight
-                                            text: root.wallpaperName
-                                            color: root.theme.colMuted
-                                            font.family: root.theme.fontFamily
-                                            font.pixelSize: 8
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: wallpaperArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.openWallpaperPicker()
                                     }
                                 }
-                            }
 
-                            // ── Thông báo ──────────────────────────────
-                            Text {
-                                text: root.theme.tr("sectionNotifications")
-                                color: root.theme.colMuted
-                                font.family: root.theme.fontFamily
-                                font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 1
-                            }
-
-                            Rectangle {
-                                id: dndCard
-
-                                readonly property bool isOn: root.notifManager
-                                    ? root.notifManager.dndOn
-                                    : false
-                                readonly property int count: root.notifManager
-                                    ? root.notifManager.count
-                                    : 0
-                                readonly property color ink: isOn && root.exp
-                                    ? root.theme.onColor(root.theme.accent)
-                                    : root.theme.colFg
-
-                                width: parent.width
-                                height: 46
-                                radius: root.exp ? height / 2 : root.theme.radiusMd
-                                color: isOn
-                                    ? (root.exp ? root.theme.accent : root.theme.colHover)
-                                    : root.theme.colSoft
-                                border.width: root.exp ? 0 : 1
-                                border.color: !root.exp && isOn
-                                    ? root.theme.accent
-                                    : root.theme.colBorder
-
-                                Behavior on color { ColorAnimation { duration: 140 } }
-
-                                Rectangle {
-                                    id: dndChip
-                                    x: 8
-                                    width: root.exp ? 30 : 24
-                                    height: width
-                                    radius: width / 2
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: root.exp
-                                        ? (root.notifManager && root.notifManager.dndOn
-                                            ? root.theme.onColor(root.theme.accent)
-                                            : root.theme.colBg)
-                                        : root.theme.colBg
+                                // Ngôn ngữ.
+                                Item {
+                                    width: parent.width
+                                    height: 14
 
                                     Text {
-                                        anchors.centerIn: parent
-                                        text: dndCard.isOn ? "󰂛" : "󰂚"
-                                        color: dndCard.isOn
-                                            ? root.theme.accent
-                                            : (root.exp ? dndCard.ink : root.theme.colMuted)
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.theme.tr("sectionLanguage")
+                                        color: root.theme.colMuted
                                         font.family: root.theme.fontFamily
-                                        font.pixelSize: root.exp ? 14 : 12
-                                    }
-                                }
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x: dndChip.x + dndChip.width + (root.exp ? 10 : 8)
-                                    width: clearPill.visible
-                                        ? clearPill.x - x - 8
-                                        : parent.width - x - 12
-                                    spacing: 0
-
-                                    Text {
-                                        width: parent.width
-                                        elide: Text.ElideRight
-                                        text: root.theme.tr("dndLong")
-                                        color: dndCard.ink
-                                        font.family: root.theme.fontFamily
-                                        font.pixelSize: root.exp ? root.theme.fsMd : root.theme.fsSm
+                                        font.pixelSize: 9
                                         font.bold: true
+                                        font.letterSpacing: 1
                                     }
 
                                     Text {
-                                        text: dndCard.isOn
-                                            ? root.theme.tr("on")
-                                            : root.theme.tr("off")
-                                        color: dndCard.ink
-                                        opacity: dndCard.isOn ? 0.72 : 0.6
+                                        anchors.right: parent.right
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 150
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        horizontalAlignment: Text.AlignRight
+                                        elide: Text.ElideRight
+                                        text: root.theme.tr("languageHint")
+                                        color: root.theme.colMuted
+                                        opacity: 0.72
                                         font.family: root.theme.fontFamily
                                         font.pixelSize: 8
                                     }
                                 }
 
-                                // Nút xoá thông báo
                                 Rectangle {
-                                    id: clearPill
-                                    visible: dndCard.count > 0
-                                    z: 2
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 8
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: clearRow.implicitWidth + 18
-                                    height: 28
-                                    radius: root.exp ? height / 2 : 7
-                                    color: root.exp && dndCard.isOn
-                                        ? Qt.rgba(dndCard.ink.r, dndCard.ink.g,
-                                            dndCard.ink.b, clearArea.containsMouse ? 0.24 : 0.15)
-                                        : (clearArea.containsMouse
-                                            ? root.theme.colHover
-                                            : root.theme.colBg)
+                                    width: parent.width
+                                    height: root.exp ? 44 : 38
+                                    radius: root.exp ? height / 2 : root.theme.radiusChip
+                                    color: root.exp ? root.theme.colWell : root.theme.colSoft
                                     border.width: root.exp ? 0 : 1
                                     border.color: root.theme.colBorder
 
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-
                                     Row {
-                                        id: clearRow
-                                        anchors.centerIn: parent
+                                        anchors.fill: parent
+                                        anchors.margins: root.exp ? 4 : 3
                                         spacing: 4
 
-                                        Text {
+                                        Repeater {
+                                            model: [
+                                                { "code": "vi", "label": "Tiếng Việt" },
+                                                { "code": "en", "label": "English" }
+                                            ]
+
+                                            delegate: Rectangle {
+                                                required property var modelData
+
+                                                readonly property bool active:
+                                                    root.theme.language === modelData.code
+
+                                                width: (parent.width - 4) / 2
+                                                height: parent.height
+                                                radius: root.exp ? height / 2 : 7
+                                                color: active
+                                                    ? (root.exp
+                                                        ? root.theme.accent
+                                                        : Qt.rgba(root.theme.accent.r,
+                                                            root.theme.accent.g,
+                                                            root.theme.accent.b, 0.30))
+                                                    : "transparent"
+                                                border.width: active && !root.exp ? 1 : 0
+                                                border.color: Qt.rgba(root.theme.accent.r,
+                                                    root.theme.accent.g,
+                                                    root.theme.accent.b, 0.7)
+
+                                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: modelData.label
+                                                    color: active
+                                                        ? (root.exp
+                                                            ? root.theme.onAccent
+                                                            : root.theme.colFg)
+                                                        : root.theme.colMuted
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: root.theme.fsSm
+                                                    font.bold: active
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.setLanguage(modelData.code)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // ── Trang Thông báo ──────────────────────────
+                            Column {
+                                visible: root.searchQuery.trim() === ""
+                                    && root.page === "notifications"
+                                width: parent.width
+                                spacing: 12
+
+                                Text {
+                                    text: root.theme.tr("sectionNotifications")
+                                    color: root.theme.colMuted
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.letterSpacing: 1
+                                }
+
+                                Rectangle {
+                                    id: dndCard
+
+                                    readonly property bool isOn: root.notifManager
+                                        ? root.notifManager.dndOn : false
+                                    readonly property int count: root.notifManager
+                                        ? root.notifManager.count : 0
+
+                                    width: parent.width
+                                    height: 82
+                                    radius: 20
+                                    color: dndArea.containsMouse
+                                        ? (isOn
+                                            ? root.theme.mixColor(root.chipBg, root.theme.accent, 0.12)
+                                            : root.theme.colHover)
+                                        : (isOn ? root.chipBg : root.cardBg)
+                                    border.width: 1
+                                    border.color: isOn
+                                        ? root.theme.mixColor(root.theme.colSoft, root.theme.accent, 0.38)
+                                        : root.theme.colBorder
+
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+
+                                    Row {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 14
+                                        anchors.rightMargin: 14
+                                        spacing: 12
+
+                                        Rectangle {
+                                            width: 38
+                                            height: 38
+                                            radius: 19
                                             anchors.verticalCenter: parent.verticalCenter
-                                            text: "󰂛"
-                                            color: dndCard.ink
-                                            font.family: root.theme.fontFamily
-                                            font.pixelSize: 11
+                                            color: root.theme.accent
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: dndCard.isOn ? "󰂛" : "󰂚"
+                                                color: root.theme.onAccent
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 16
+                                            }
                                         }
 
-                                        Text {
+                                        Column {
                                             anchors.verticalCenter: parent.verticalCenter
-                                            text: root.theme.tr("clear") + " (" + dndCard.count + ")"
-                                            color: dndCard.ink
-                                            font.family: root.theme.fontFamily
-                                            font.pixelSize: root.theme.fsXs
-                                            font.bold: true
+                                            width: parent.width - 38 - 12 - 48 - 12
+                                            spacing: 2
+
+                                            Text {
+                                                width: parent.width
+                                                elide: Text.ElideRight
+                                                text: root.theme.tr("dndLong")
+                                                color: root.theme.colFg
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 13
+                                                font.bold: true
+                                            }
+
+                                            Text {
+                                                width: parent.width
+                                                elide: Text.ElideRight
+                                                text: dndCard.isOn
+                                                    ? root.t("Đang bật · ẩn thông báo",
+                                                        "On · notifications hidden")
+                                                    : root.t("Đang tắt", "Off")
+                                                color: root.theme.colMuted
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 9
+                                            }
+                                        }
+
+                                        // Công tắc bật/tắt.
+                                        Rectangle {
+                                            width: 48
+                                            height: 28
+                                            radius: 14
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: dndCard.isOn
+                                                ? root.theme.accent : root.theme.colWell
+                                            border.width: 1
+                                            border.color: dndCard.isOn
+                                                ? "transparent" : root.theme.colBorder
+
+                                            Behavior on color { ColorAnimation { duration: 140 } }
+
+                                            Rectangle {
+                                                width: 22
+                                                height: 22
+                                                radius: 11
+                                                y: 2
+                                                x: dndCard.isOn ? parent.width - width - 3 : 3
+                                                color: dndCard.isOn
+                                                    ? root.theme.onAccent : root.theme.colMuted
+
+                                                Behavior on x {
+                                                    NumberAnimation {
+                                                        duration: 160
+                                                        easing.type: Easing.OutCubic
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: dndArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (root.notifManager)
+                                                root.notifManager.dndOn = !root.notifManager.dndOn
+                                        }
+                                    }
+                                }
+
+                                // Thẻ xoá thông báo.
+                                Rectangle {
+                                    id: clearCard
+                                    readonly property bool canClear: dndCard.count > 0
+
+                                    width: parent.width
+                                    height: 72
+                                    radius: 20
+                                    color: clearCard.canClear && clearArea.containsMouse
+                                        ? root.theme.colHover : root.cardBg
+                                    border.width: 1
+                                    border.color: root.theme.colBorder
+
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                                    Row {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 14
+                                        anchors.rightMargin: 14
+                                        spacing: 12
+
+                                        Rectangle {
+                                            width: 38
+                                            height: 38
+                                            radius: 19
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: root.chipBg
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰂛"
+                                                color: root.theme.accent
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 16
+                                            }
+                                        }
+
+                                        Column {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: parent.width - 38 - 12 - clearPill.width - 12
+                                            spacing: 2
+
+                                            Text {
+                                                width: parent.width
+                                                elide: Text.ElideRight
+                                                text: root.t("Thông báo đang có",
+                                                    "Active notifications")
+                                                color: root.theme.colMuted
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 9
+                                            }
+
+                                            Text {
+                                                width: parent.width
+                                                elide: Text.ElideRight
+                                                text: dndCard.count + " " + root.t("thông báo", "notifications")
+                                                color: clearCard.canClear
+                                                    ? root.theme.colFg : root.theme.colMuted
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            id: clearPill
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: clearPillText.implicitWidth + 24
+                                            height: 32
+                                            radius: 16
+                                            color: root.theme.accent
+                                            opacity: clearCard.canClear ? 1 : 0.38
+
+                                            Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                                            Text {
+                                                id: clearPillText
+                                                anchors.centerIn: parent
+                                                text: root.t("Xoá tất cả", "Clear all")
+                                                color: root.theme.onAccent
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 10
+                                                font.bold: true
+                                            }
                                         }
                                     }
 
@@ -852,128 +1532,456 @@ PanelWindow {
                                         id: clearArea
                                         anchors.fill: parent
                                         hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
+                                        cursorShape: clearCard.canClear
+                                            ? Qt.PointingHandCursor : Qt.ArrowCursor
                                         onClicked: {
-                                            if (root.notifManager)
+                                            if (root.notifManager && clearCard.canClear)
                                                 root.notifManager.clearAll()
                                         }
                                     }
                                 }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (root.notifManager)
-                                            root.notifManager.dndOn = !root.notifManager.dndOn
-                                    }
+                                Text {
+                                    width: parent.width
+                                    wrapMode: Text.WordWrap
+                                    text: root.t("Bấm vào thẻ để bật/tắt hoặc xoá; menu này đồng bộ với Control Center.",
+                                        "Tap a card to toggle or clear; this menu stays in sync with Control Center.")
+                                    color: root.theme.colMuted
+                                    opacity: 0.8
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: 9
                                 }
                             }
 
-                            // ── Hệ thống ───────────────────────────────
-                            Text {
-                                text: root.theme.tr("sectionSystem")
-                                color: root.theme.colMuted
-                                font.family: root.theme.fontFamily
-                                font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 1
-                            }
-
-                            Row {
-                                id: powerRow
+                            // ── Trang Hệ thống ───────────────────────────
+                            Column {
+                                visible: root.searchQuery.trim() === ""
+                                    && root.page === "system"
                                 width: parent.width
-                                spacing: 8
-
-                                Repeater {
-                                    model: [
-                                        { "key": "lock", "icon": "", "labelKey": "lock", "danger": false },
-                                        { "key": "suspend", "icon": "", "labelKey": "suspend", "danger": false },
-                                        { "key": "logout", "icon": "", "labelKey": "logout", "danger": false },
-                                        { "key": "reboot", "icon": "", "labelKey": "reboot", "danger": true },
-                                        { "key": "shutdown", "icon": "", "labelKey": "shutdown", "danger": true }
-                                    ]
-
-                                    delegate: Rectangle {
-                                        required property var modelData
-
-                                        readonly property bool armed: modelData.danger === true
-                                            && root.confirmPower === modelData.key
-                                        readonly property bool hovered: powerArea.containsMouse
-
-                                        width: (powerRow.width - 32) / 5
-                                        height: 58
-                                        radius: root.exp ? 18 : root.theme.radiusChip
-                                        color: armed
-                                            ? root.theme.colRed
-                                            : (hovered ? root.theme.colHover : root.theme.colSoft)
-                                        border.width: root.exp ? 0 : 1
-                                        border.color: root.theme.colBorder
-
-                                        Behavior on color { ColorAnimation { duration: 130 } }
-
-                                        Column {
-                                            anchors.centerIn: parent
-                                            width: parent.width - 8
-                                            spacing: 3
-
-                                            Text {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                text: modelData.icon
-                                                color: armed
-                                                    ? root.theme.onColor(root.theme.colRed)
-                                                    : root.theme.colFg
-                                                font.family: root.theme.fontFamily
-                                                font.pixelSize: 16
-                                            }
-
-                                            Text {
-                                                width: parent.width
-                                                horizontalAlignment: Text.AlignHCenter
-                                                elide: Text.ElideRight
-                                                text: armed
-                                                    ? root.theme.tr("confirm")
-                                                    : root.theme.tr(modelData.labelKey)
-                                                color: armed
-                                                    ? root.theme.onColor(root.theme.colRed)
-                                                    : root.theme.colMuted
-                                                font.family: root.theme.fontFamily
-                                                font.pixelSize: 8
-                                                font.bold: armed
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: powerArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.triggerPower(modelData.key)
-                                        }
-                                    }
-                                }
-                            }
-
-                            Item {
-                                width: parent.width
-                                height: 14
+                                spacing: 12
 
                                 Text {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    elide: Text.ElideRight
+                                    text: root.theme.tr("sectionSystem")
+                                    color: root.theme.colMuted
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.letterSpacing: 1
+                                }
+
+                                Row {
+                                    id: powerRow
+                                    width: parent.width
+                                    spacing: 10
+
+                                    Repeater {
+                                        model: [
+                                            { "key": "lock", "icon": "",
+                                              "vi": "Khoá", "en": "Lock", "danger": false },
+                                            { "key": "suspend", "icon": "",
+                                              "vi": "Ngủ", "en": "Suspend", "danger": false },
+                                            { "key": "logout", "icon": "󰍃",
+                                              "vi": "Đăng xuất", "en": "Log out", "danger": false },
+                                            { "key": "reboot", "icon": "󰜉",
+                                              "vi": "Khởi động lại", "en": "Reboot", "danger": true },
+                                            { "key": "shutdown", "icon": "󰐥",
+                                              "vi": "Tắt máy", "en": "Shut down", "danger": true }
+                                        ]
+
+                                        delegate: Rectangle {
+                                            required property var modelData
+
+                                            readonly property bool armed: modelData.danger === true
+                                                && root.confirmPower === modelData.key
+                                            readonly property bool hovered: powerArea.containsMouse
+
+                                            width: (powerRow.width - 40) / 5
+                                            height: 82
+                                            radius: 18
+                                            color: armed
+                                                ? root.theme.colRed
+                                                : (hovered ? root.theme.colHover : root.cardBg)
+                                            border.width: 1
+                                            border.color: armed
+                                                ? root.theme.colRed : root.theme.colBorder
+
+                                            Behavior on color { ColorAnimation { duration: 130 } }
+
+                                            Column {
+                                                anchors.centerIn: parent
+                                                width: parent.width - 8
+                                                spacing: 5
+
+                                                Text {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    text: modelData.icon
+                                                    color: armed
+                                                        ? root.theme.onColor(root.theme.colRed)
+                                                        : (hovered
+                                                            ? root.theme.accent : root.theme.colFg)
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 18
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    elide: Text.ElideRight
+                                                    text: armed
+                                                        ? root.theme.tr("confirm")
+                                                        : root.t(modelData.vi, modelData.en)
+                                                    color: armed
+                                                        ? root.theme.onColor(root.theme.colRed)
+                                                        : root.theme.colMuted
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 9
+                                                    font.bold: armed
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: powerArea
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.triggerPower(modelData.key)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    wrapMode: Text.WordWrap
                                     text: root.confirmPower === "reboot"
                                         ? root.theme.tr("confirmReboot")
                                         : (root.confirmPower === "shutdown"
                                             ? root.theme.tr("confirmShutdown")
                                             : root.theme.tr("powerHint"))
                                     color: root.confirmPower !== ""
-                                        ? root.theme.colRed
-                                        : root.theme.colMuted
+                                        ? root.theme.colRed : root.theme.colMuted
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: 10
+                                    font.bold: root.confirmPower !== ""
+                                }
+                            }
+
+                            // ── Trang Giới thiệu (About) ─────────────────
+                            Column {
+                                visible: root.searchQuery.trim() === ""
+                                    && root.page === "about"
+                                width: parent.width
+                                spacing: 12
+
+                                // Hero card: logo hành tinh + tên + chip phiên bản + mô tả + 2 nút.
+                                Rectangle {
+                                    id: heroCard
+                                    width: parent.width
+                                    height: 186
+                                    radius: 26
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: root.heroTop }
+                                        GradientStop { position: 1.0; color: root.heroBottom }
+                                    }
+                                    border.width: 1
+                                    border.color: root.theme.mixColor(root.theme.colBorder,
+                                        root.theme.accent, 0.35)
+                                    clip: true
+
+                                    // Hình trang trí mờ bên phải cho có chiều sâu.
+                                    Text {
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 20
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "󰒓"
+                                        color: root.theme.accent
+                                        opacity: 0.06
+                                        font.family: root.theme.fontFamily
+                                        font.pixelSize: 150
+                                    }
+
+                                    // Logo kiểu hành tinh có quầng như ảnh DarkShadowShell.
+                                    Item {
+                                        id: heroLogo
+                                        x: 22
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 98
+                                        height: 98
+
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            width: 96
+                                            height: 30
+                                            radius: 15
+                                            color: "transparent"
+                                            border.width: 2
+                                            border.color: root.theme.mixColor(root.theme.accent,
+                                                "#ffffff", 0.25)
+                                            rotation: -24
+                                            opacity: 0.85
+                                        }
+
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            width: 70
+                                            height: 70
+                                            radius: 35
+                                            gradient: Gradient {
+                                                GradientStop {
+                                                    position: 0.0
+                                                    color: root.theme.mixColor(
+                                                        root.theme.accent, "#ffffff", 0.18)
+                                                }
+                                                GradientStop {
+                                                    position: 1.0
+                                                    color: root.theme.mixColor(
+                                                        root.theme.accent,
+                                                        root.theme.colPurple, 0.52)
+                                                }
+                                            }
+                                            border.width: 1
+                                            border.color: root.theme.mixColor(root.theme.accent,
+                                                "#ffffff", 0.5)
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰒓"
+                                                color: root.theme.onColor(root.theme.accent)
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 28
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            x: 70
+                                            y: 18
+                                            width: 9
+                                            height: 9
+                                            radius: 4.5
+                                            color: root.theme.accent
+                                        }
+                                    }
+
+                                    Column {
+                                        x: heroLogo.x + heroLogo.width + 14
+                                        width: parent.width - x - 22
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 8
+
+                                        Row {
+                                            spacing: 8
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "Quickshell Desktop"
+                                                color: root.theme.colFg
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 20
+                                                font.bold: true
+                                            }
+
+                                            Rectangle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: versionText.implicitWidth + 14
+                                                height: 20
+                                                radius: 10
+                                                color: root.theme.accent
+
+                                                Text {
+                                                    id: versionText
+                                                    anchors.centerIn: parent
+                                                    text: "v1.0"
+                                                    color: root.theme.onAccent
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
+                                            maximumLineCount: 2
+                                            elide: Text.ElideRight
+                                            text: root.t(
+                                                "Giao diện Quickshell theo phong cách Material 3 Expressive, gọn nhẹ và đồng bộ với theme của bạn.",
+                                                "A Material 3 Expressive Quickshell desktop that stays in sync with your theme.")
+                                            color: root.theme.colMuted
+                                            font.family: root.theme.fontFamily
+                                            font.pixelSize: 10
+                                            lineHeight: 1.25
+                                        }
+
+                                        Row {
+                                            spacing: 8
+
+                                            Rectangle {
+                                                width: primaryRow.implicitWidth + 26
+                                                height: 34
+                                                radius: 17
+                                                color: primaryArea.containsMouse
+                                                    ? root.theme.mixColor(root.theme.accent,
+                                                        "#ffffff", 0.12)
+                                                    : root.theme.accent
+
+                                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                                Row {
+                                                    id: primaryRow
+                                                    anchors.centerIn: parent
+                                                    spacing: 6
+
+                                                    Text {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: "󰏘"
+                                                        color: root.theme.onAccent
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 13
+                                                    }
+
+                                                    Text {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: root.t("Đổi giao diện", "Appearance")
+                                                        color: root.theme.onAccent
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.bold: true
+                                                    }
+                                                }
+
+                                                MouseArea {
+                                                    id: primaryArea
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.openThemeMenu()
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                width: ghRow.implicitWidth + 24
+                                                height: 34
+                                                radius: 17
+                                                color: root.theme.mixColor(root.cardBg,
+                                                    root.theme.accent, ghArea.containsMouse ? 0.22 : 0.12)
+                                                border.width: 1
+                                                border.color: root.theme.mixColor(root.theme.colBorder,
+                                                    root.theme.accent, 0.35)
+
+                                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                                Row {
+                                                    id: ghRow
+                                                    anchors.centerIn: parent
+                                                    spacing: 6
+
+                                                    Text {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: "󰊤"
+                                                        color: root.theme.colFg
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 13
+                                                    }
+
+                                                    Text {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: "GitHub"
+                                                        color: root.theme.colFg
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.bold: true
+                                                    }
+                                                }
+
+                                                MouseArea {
+                                                    id: ghArea
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.openUrl("https://github.com/NguyenNoname/rlinux")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: root.t("MÁY NÀY", "THIS COMPUTER")
+                                    color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
                                     font.pixelSize: 9
-                                    font.bold: root.confirmPower !== ""
+                                    font.bold: true
+                                    font.letterSpacing: 1.1
+                                }
+
+                                // Lưới thông tin máy 2 cột giống mục "This computer".
+                                Grid {
+                                    id: aboutGrid
+                                    width: parent.width
+                                    columns: 2
+                                    spacing: 10
+
+                                    Repeater {
+                                        model: root.aboutCards
+
+                                        delegate: Rectangle {
+                                            required property var modelData
+
+                                            width: (aboutGrid.width - 10) / 2
+                                            height: 64
+                                            radius: 18
+                                            color: root.cardBg
+                                            border.width: 1
+                                            border.color: root.theme.colBorder
+
+                                            Row {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 12
+                                                anchors.rightMargin: 12
+                                                spacing: 10
+
+                                                Rectangle {
+                                                    width: 34
+                                                    height: 34
+                                                    radius: 17
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    color: root.chipBg
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: modelData.icon
+                                                        color: root.theme.accent
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 15
+                                                    }
+                                                }
+
+                                                Column {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: parent.width - 44
+                                                    spacing: 2
+
+                                                    Text {
+                                                        text: modelData.label
+                                                        color: root.theme.colMuted
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 8
+                                                    }
+
+                                                    Text {
+                                                        width: parent.width
+                                                        elide: Text.ElideRight
+                                                        text: modelData.value
+                                                        color: root.theme.colFg
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 11
+                                                        font.bold: true
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -989,54 +1997,6 @@ PanelWindow {
                         y: contentFlick.visibleArea.yPosition * viewport.height
                         height: Math.max(24,
                             contentFlick.visibleArea.heightRatio * viewport.height)
-                    }
-                }
-
-                // ── Footer ─────────────────────────────────────────────
-                Rectangle {
-                    id: separator
-                    width: parent.width
-                    height: 1
-                    color: root.theme.colBorder
-                    opacity: 0.55
-                }
-
-                Item {
-                    id: footerRow
-                    width: parent.width
-                    height: 18
-
-                    Row {
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
-
-                        Rectangle {
-                            width: 8
-                            height: 8
-                            radius: 4
-                            color: root.theme.accent
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        Text {
-                            width: footerRow.width - 44
-                            elide: Text.ElideRight
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.summary
-                            color: root.theme.colMuted
-                            font.family: root.theme.fontFamily
-                            font.pixelSize: 9
-                        }
-                    }
-
-                    Text {
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Esc"
-                        color: root.theme.colMuted
-                        font.family: root.theme.fontFamily
-                        font.pixelSize: 9
                     }
                 }
             }

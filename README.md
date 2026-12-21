@@ -24,9 +24,10 @@ cd ~/rlinux
 Script sẽ:
 1. Backup các file sắp bị ghi đè vào `~/.config-backup-<timestamp>/`
 2. Copy các file đã commit trong repo vào `~/.config` (không đụng file chưa track)
-3. Thay đường dẫn home cũ `/home/true_larp` → `$HOME`
-4. Clone LazyVim starter vào `~/.config/nvim` nếu chưa có
-5. Tuỳ chọn `--packages`: cài danh sách gói trong `packages.txt` (Arch: yay/paru/pacman)
+3. Cài font trong `fonts/` (Roboto Flex, Bricolage Grotesque) vào `~/.local/share/fonts` và chạy `fc-cache`
+4. Thay đường dẫn home cũ `/home/true_larp` → `$HOME`
+5. Clone LazyVim starter vào `~/.config/nvim` nếu chưa có
+6. Tuỳ chọn `--packages`: cài danh sách gói trong `packages.txt` (Arch: yay/paru/pacman)
 
 Sau khi cài: logout/login (hoặc reboot) để Hyprland/Waybar/Quickshell nhận config.
 
@@ -46,6 +47,7 @@ git pull
 | Bar / panel | `quickshell/`, `waybar/`, `swaync/`, `eww/` |
 | Launcher / WM khác | `rofi/`, `wofi/`, `wlogout/`, `mango/`, `niri/` |
 | Terminal / editor | `kitty/`, `ghostty/`, `zed/`, `btop/`, `cava/`, `mpv/`, `fcitx5/` |
+| Font UI | `fontconfig/fonts.conf` (fallback icon JetBrainsMono Nerd Font), `fonts/` (Roboto Flex, Bricolage Grotesque) |
 | Khác | `autostart/`, `networkmanager-dmenu/`, `yay/`, `OpenRGB/`, `mimeapps.list`, `user-dirs.*`, `pavucontrol.ini` |
 
 ## Không đưa lên repo (vì repo public)

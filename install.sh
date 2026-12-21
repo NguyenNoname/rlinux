@@ -91,6 +91,19 @@ if [[ "$SAME_DIR" == 0 ]]; then
     echo "==> Đã copy config."
 fi
 
+# Font đi kèm (Roboto Flex cho UI, fallback icon JetBrainsMono Nerd Font đã có trong packages.txt).
+FONT_SRC="$REPO_DIR/fonts"
+FONT_DEST="${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
+if [[ -d "$FONT_SRC" ]]; then
+    echo "==> Cài font vào $FONT_DEST..."
+    mkdir -p "$FONT_DEST"
+    rsync -a --backup --backup-dir="$BACKUP_DIR/fonts" "$FONT_SRC"/ "$FONT_DEST"/ 2>/dev/null \
+        || cp -a "$FONT_SRC"/. "$FONT_DEST"/
+    if command -v fc-cache >/dev/null 2>&1; then
+        fc-cache -f >/dev/null 2>&1 || true
+    fi
+fi
+
 # Thay đường dẫn home cũ trong các file text (wallpaper, config...).
 if [[ "$FIX_PATHS" == 1 && "$OLD_HOME" != "$HOME" ]]; then
     echo "==> Thay $OLD_HOME -> $HOME trong config..."
