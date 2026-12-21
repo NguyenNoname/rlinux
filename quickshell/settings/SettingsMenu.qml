@@ -1033,6 +1033,76 @@ PanelWindow {
                                     onPicked: function(mode) { root.setStyle(mode) }
                                 }
 
+                                // ── Bar style (mục trống, chờ thêm mẫu bar sau) ──
+                                Column {
+                                    id: barStyleSection
+                                    width: parent.width
+                                    spacing: 6
+
+                                    Text {
+                                        text: root.t("KIỂU BAR", "BAR STYLE")
+                                        color: root.theme.colMuted
+                                        font.family: root.theme.fontFamily
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                        font.letterSpacing: 1
+                                    }
+
+                                    Rectangle {
+                                        width: parent.width
+                                        height: 68
+                                        radius: 20
+                                        color: root.exp ? root.theme.colWell : root.cardBg
+                                        border.width: 1
+                                        border.color: root.theme.colBorder
+
+                                        Row {
+                                            anchors.centerIn: parent
+                                            spacing: 10
+
+                                            Rectangle {
+                                                width: 34
+                                                height: 34
+                                                radius: 17
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: root.chipBg
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "＋"
+                                                    color: root.theme.accent
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 16
+                                                    font.bold: true
+                                                }
+                                            }
+
+                                            Column {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                spacing: 2
+
+                                                Text {
+                                                    text: root.t("Chưa có kiểu bar nào",
+                                                        "No bar styles yet")
+                                                    color: root.theme.colFg
+                                                    opacity: 0.72
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 11
+                                                    font.bold: true
+                                                }
+
+                                                Text {
+                                                    text: root.t("Mục này đang để trống để thêm mẫu bar sau.",
+                                                        "This section is reserved for bar presets.")
+                                                    color: root.theme.colMuted
+                                                    font.family: root.theme.fontFamily
+                                                    font.pixelSize: 9
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
                                 BarBgPicker {
                                     width: parent.width
                                     theme: root.theme
