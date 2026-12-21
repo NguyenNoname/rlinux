@@ -83,6 +83,7 @@ PanelWindow {
 
     readonly property var navPages: [
         { "key": "appearance", "icon": "󰏘", "vi": "Giao diện", "en": "Appearance" },
+        { "key": "barstyle", "icon": "󰍹", "vi": "Kiểu bar", "en": "Bar style" },
         { "key": "notifications", "icon": "󰂚", "vi": "Thông báo", "en": "Notifications" },
         { "key": "system", "icon": "󰐥", "vi": "Hệ thống", "en": "System" },
         { "key": "about", "icon": "󰋼", "vi": "Giới thiệu", "en": "About" }
@@ -90,6 +91,8 @@ PanelWindow {
 
     function pageTitle(key) {
         switch (key) {
+        case "barstyle":
+            return root.t("Kiểu bar", "Bar style")
         case "notifications":
             return root.t("Thông báo", "Notifications")
         case "system":
@@ -117,6 +120,9 @@ PanelWindow {
           "title": root.t("Giao diện", "Appearance"),
           "sub": root.t("Phong cách, nền bar, màu sắc, hình nền, ngôn ngữ",
               "Style, bar background, colors, wallpaper, language") },
+        { "id": "page:barstyle", "icon": "󰍹",
+          "title": root.t("Kiểu bar", "Bar style"),
+          "sub": root.t("Mẫu thanh bar", "Bar presets") },
         { "id": "page:notifications", "icon": "󰂚",
           "title": root.t("Thông báo", "Notifications"),
           "sub": root.t("Không làm phiền, xoá thông báo",
@@ -523,7 +529,7 @@ PanelWindow {
             width: parent.width
             // Co theo nội dung trang (tối thiểu 340 để rail không chồng nút đóng,
             // tối đa panelH); reveal.height lo phần animation mượt.
-            height: Math.max(340, Math.min(root.panelH, 122 + pageColumn.implicitHeight))
+            height: Math.max(390, Math.min(root.panelH, 122 + pageColumn.implicitHeight))
             radius: root.theme.radiusLg
             color: root.theme.colBg
             border.width: root.exp ? 0 : 1
@@ -1033,76 +1039,6 @@ PanelWindow {
                                     onPicked: function(mode) { root.setStyle(mode) }
                                 }
 
-                                // ── Bar style (mục trống, chờ thêm mẫu bar sau) ──
-                                Column {
-                                    id: barStyleSection
-                                    width: parent.width
-                                    spacing: 6
-
-                                    Text {
-                                        text: root.t("KIỂU BAR", "BAR STYLE")
-                                        color: root.theme.colMuted
-                                        font.family: root.theme.fontFamily
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                        font.letterSpacing: 1
-                                    }
-
-                                    Rectangle {
-                                        width: parent.width
-                                        height: 68
-                                        radius: 20
-                                        color: root.exp ? root.theme.colWell : root.cardBg
-                                        border.width: 1
-                                        border.color: root.theme.colBorder
-
-                                        Row {
-                                            anchors.centerIn: parent
-                                            spacing: 10
-
-                                            Rectangle {
-                                                width: 34
-                                                height: 34
-                                                radius: 17
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                color: root.chipBg
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: "＋"
-                                                    color: root.theme.accent
-                                                    font.family: root.theme.fontFamily
-                                                    font.pixelSize: 16
-                                                    font.bold: true
-                                                }
-                                            }
-
-                                            Column {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                spacing: 2
-
-                                                Text {
-                                                    text: root.t("Chưa có kiểu bar nào",
-                                                        "No bar styles yet")
-                                                    color: root.theme.colFg
-                                                    opacity: 0.72
-                                                    font.family: root.theme.fontFamily
-                                                    font.pixelSize: 11
-                                                    font.bold: true
-                                                }
-
-                                                Text {
-                                                    text: root.t("Mục này đang để trống để thêm mẫu bar sau.",
-                                                        "This section is reserved for bar presets.")
-                                                    color: root.theme.colMuted
-                                                    font.family: root.theme.fontFamily
-                                                    font.pixelSize: 9
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
                                 BarBgPicker {
                                     width: parent.width
                                     theme: root.theme
@@ -1372,6 +1308,86 @@ PanelWindow {
                                                     onClicked: root.setLanguage(modelData.code)
                                                 }
                                             }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // ── Trang Kiểu bar ───────────────────────────
+                            Column {
+                                visible: root.searchQuery.trim() === ""
+                                    && root.page === "barstyle"
+                                width: parent.width
+                                spacing: 12
+
+                                Text {
+                                    text: root.t("MẪU BAR", "BAR PRESETS")
+                                    color: root.theme.colMuted
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.letterSpacing: 1
+                                }
+
+                                // Mục trống chờ thêm mẫu thanh bar sau.
+                                Rectangle {
+                                    width: parent.width
+                                    height: 210
+                                    radius: 24
+                                    color: root.exp ? root.theme.colWell : root.cardBg
+                                    border.width: 1
+                                    border.color: root.theme.colBorder
+
+                                    // Vệt trang trí mờ cho có chiều sâu.
+                                    Text {
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 24
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "󰍹"
+                                        color: root.theme.accent
+                                        opacity: 0.06
+                                        font.family: root.theme.fontFamily
+                                        font.pixelSize: 120
+                                    }
+
+                                    Column {
+                                        anchors.centerIn: parent
+                                        spacing: 10
+
+                                        Rectangle {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: 50
+                                            height: 50
+                                            radius: 25
+                                            color: root.chipBg
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "＋"
+                                                color: root.theme.accent
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 22
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: root.t("Chưa có kiểu bar nào", "No bar styles yet")
+                                            color: root.theme.colFg
+                                            opacity: 0.8
+                                            font.family: root.theme.fontFamily
+                                            font.pixelSize: 14
+                                            font.bold: true
+                                        }
+
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: root.t("Các mẫu thanh bar sẽ được thêm vào đây sau.",
+                                                "Bar presets will be added here later.")
+                                            color: root.theme.colMuted
+                                            font.family: root.theme.fontFamily
+                                            font.pixelSize: 10
                                         }
                                     }
                                 }
