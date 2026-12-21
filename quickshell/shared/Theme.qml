@@ -499,10 +499,10 @@ QtObject {
     // Tương thích tên cũ dùng ở vài component.
     readonly property bool pickerMode: mode === "wallpaper"
 
-    // Expressive: đảo bar gọn 39px, bo tròn đều 2 đầu (ear + bo dưới = barH).
-    readonly property int barH: expressiveStyle ? 39 : 38
+    // Expressive: đảo bar gọn 40px, bo tròn đều 2 đầu (ear + bo dưới = barH).
+    readonly property int barH: expressiveStyle ? 40 : 38
     readonly property int ear: expressiveStyle ? 20 : 20
-    readonly property int barBottomRadius: expressiveStyle ? 19 : 14
+    readonly property int barBottomRadius: expressiveStyle ? 20 : 14
 
     // --- Bảng màu ---
     // Chế độ "đen mặc định" (#000000): nền đen thuần, card xám than trung tính,
