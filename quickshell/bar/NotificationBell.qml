@@ -12,11 +12,16 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 6
+        radius: root.theme.expressiveStyle ? 11 : 6
         color: (bellArea.containsMouse || root.controlCenter.isOpen)
-            ? root.theme.colHover
+            ? (root.theme.expressiveStyle
+                ? Qt.rgba(root.theme.accent.r, root.theme.accent.g,
+                    root.theme.accent.b, 0.20)
+                : root.theme.colHover)
             : "transparent"
-        border.width: (root.controlCenter.isOpen || root.notifManager.dndOn) ? 1 : 0
+        border.width: root.theme.expressiveStyle
+            ? 0
+            : ((root.controlCenter.isOpen || root.notifManager.dndOn) ? 1 : 0)
         border.color: root.notifManager.dndOn
             ? root.theme.colRed
             : root.theme.colTeal
@@ -50,7 +55,9 @@ Item {
         Text {
             anchors.centerIn: parent
             text: root.notifManager.count > 9 ? "9+" : String(root.notifManager.count)
-            color: root.theme.colBg
+            color: root.theme.expressiveStyle
+                ? root.theme.onColor(root.theme.colRed)
+                : root.theme.colBg
             font.family: root.theme.fontFamily
             font.pixelSize: 7
             font.bold: true

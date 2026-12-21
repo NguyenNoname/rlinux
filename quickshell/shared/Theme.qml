@@ -86,6 +86,21 @@ QtObject {
             "paletteEmpty": "Chưa có palette. Bấm Auto để trích màu từ wallpaper hiện tại.",
             "accentFromWallpaper": "accent từ wallpaper",
             "wallpaperSurfaces": "Nền Gruvbox · accent từ wallpaper",
+            "wallpaperTitle": "Hình nền",
+            "wallpaperChoose": "Chọn hình nền",
+            "wallpaperSearch": "Tìm hình nền…",
+            "wallpaperEmpty": "Chưa có hình nền nào",
+            "wallpaperNoMatch": "Không có hình nền khớp tìm kiếm",
+            "wallpaperDirHint": "Thêm ảnh vào ~/Pictures/Wallpapers",
+            "wallpaperCount": "%1 ảnh",
+            "wallpaperRandom": "Ngẫu nhiên",
+            "wallpaperApplying": "Đang đổi hình nền…",
+            "wallpaperCurrent": "Đang dùng",
+            "wallpaperHint": "↑↓←→ chọn · Enter áp dụng · Esc đóng",
+            "wallpaperError": "Không đổi được hình nền.",
+            "barBg": "NỀN BAR",
+            "barBgDefault": "Đen mặc định",
+            "barBgTheme": "Đen theo theme",
             "customColor": "MÀU TỰ CHỌN",
             "recent": "GẦN ĐÂY",
             "fromWallpaper": "Lấy từ wallpaper",
@@ -116,7 +131,43 @@ QtObject {
             "accentReset": "Về teal",
             "language": "Ngôn ngữ",
             "notification": "Thông báo",
-            "pick": "Chọn"
+            "pick": "Chọn",
+            "styleTitle": "PHONG CÁCH",
+            "styleClassic": "Của mình",
+            "styleClassicHint": "Bản gốc · viền mảnh, bo vừa",
+            "styleExpressive": "Giống video",
+            "styleExpressiveHint": "Expressive · tonal, bo lớn, pill",
+            "on": "Bật",
+            "off": "Tắt",
+            "settings": "Cài đặt",
+            "settingsSubtitle": "Giao diện & hệ thống",
+            "sectionAppearance": "GIAO DIỆN",
+            "sectionLanguage": "NGÔN NGỮ",
+            "sectionColors": "MÀU SẮC & HÌNH NỀN",
+            "sectionNotifications": "THÔNG BÁO",
+            "sectionSystem": "HỆ THỐNG",
+            "languageHint": "Ngôn ngữ của bar và các menu",
+            "colorsHint": "Chọn theme, màu accent và hình nền",
+            "dndLong": "Không làm phiền",
+            "lock": "Khoá",
+            "suspend": "Ngủ",
+            "logout": "Đăng xuất",
+            "reboot": "Khởi động lại",
+            "shutdown": "Tắt máy",
+            "confirm": "Xác nhận?",
+            "confirmReboot": "Bấm lần nữa để khởi động lại",
+            "confirmShutdown": "Bấm lần nữa để tắt máy",
+            "powerHint": "Bấm 2 lần để khởi động lại hoặc tắt máy",
+            "mute": "Tắt tiếng",
+            "mediaPlay": "Phát / tạm dừng",
+            "refreshWeather": "Cập nhật thời tiết",
+            "clearNotifs": "Xoá thông báo",
+            "brightness": "Độ sáng",
+            "homeFolder": "Thư mục nhà",
+            "terminal": "Terminal",
+            "screenshot": "Chụp màn hình",
+            "colorsTheme": "Màu sắc & theme",
+            "apps": "Ứng dụng"
         },
         "en": {
             "tabThemes": "Themes",
@@ -138,6 +189,21 @@ QtObject {
             "paletteEmpty": "No palette yet. Press Auto to extract colors from the current wallpaper.",
             "accentFromWallpaper": "accent from wallpaper",
             "wallpaperSurfaces": "Gruvbox surfaces · accent from wallpaper",
+            "wallpaperTitle": "Wallpapers",
+            "wallpaperChoose": "Choose wallpaper",
+            "wallpaperSearch": "Search wallpapers…",
+            "wallpaperEmpty": "No wallpapers yet",
+            "wallpaperNoMatch": "No wallpapers match your search",
+            "wallpaperDirHint": "Add images to ~/Pictures/Wallpapers",
+            "wallpaperCount": "%1 images",
+            "wallpaperRandom": "Random",
+            "wallpaperApplying": "Applying…",
+            "wallpaperCurrent": "Current",
+            "wallpaperHint": "↑↓←→ browse · Enter apply · Esc close",
+            "wallpaperError": "Could not change the wallpaper.",
+            "barBg": "BAR BACKGROUND",
+            "barBgDefault": "Default black",
+            "barBgTheme": "Theme black",
             "customColor": "CUSTOM COLOR",
             "recent": "RECENT",
             "fromWallpaper": "Use wallpaper",
@@ -168,7 +234,43 @@ QtObject {
             "accentReset": "Back to teal",
             "language": "Language",
             "notification": "Notification",
-            "pick": "Pick"
+            "pick": "Pick",
+            "styleTitle": "STYLE",
+            "styleClassic": "Original",
+            "styleClassicHint": "Original · fine borders, medium radius",
+            "styleExpressive": "Video style",
+            "styleExpressiveHint": "Expressive · tonal, large radius, pills",
+            "on": "On",
+            "off": "Off",
+            "settings": "Settings",
+            "settingsSubtitle": "Appearance & system",
+            "sectionAppearance": "APPEARANCE",
+            "sectionLanguage": "LANGUAGE",
+            "sectionColors": "COLORS & WALLPAPER",
+            "sectionNotifications": "NOTIFICATIONS",
+            "sectionSystem": "SYSTEM",
+            "languageHint": "Language for the bar and menus",
+            "colorsHint": "Pick themes, accent colors and wallpaper",
+            "dndLong": "Do not disturb",
+            "lock": "Lock",
+            "suspend": "Sleep",
+            "logout": "Log out",
+            "reboot": "Restart",
+            "shutdown": "Shut down",
+            "confirm": "Confirm?",
+            "confirmReboot": "Click again to restart",
+            "confirmShutdown": "Click again to shut down",
+            "powerHint": "Double-click to restart or shut down",
+            "mute": "Mute",
+            "mediaPlay": "Play / pause",
+            "refreshWeather": "Refresh weather",
+            "clearNotifs": "Clear notifications",
+            "brightness": "Brightness",
+            "homeFolder": "Home folder",
+            "terminal": "Terminal",
+            "screenshot": "Screenshot",
+            "colorsTheme": "Colors & themes",
+            "apps": "Applications"
         }
     })
 
@@ -187,6 +289,11 @@ QtObject {
     readonly property var weekdayLabels: language === "vi"
         ? ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
         : ["M", "T", "W", "T", "F", "S", "S"]
+
+    // Tên thứ đầy đủ cho tiêu đề Control Center / Settings.
+    readonly property var weekdayLong: language === "vi"
+        ? ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"]
+        : ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
     // Không dựa vào locale hệ thống (máy có thể chưa cài vi_VN).
     readonly property var monthNames: language === "vi"
@@ -311,6 +418,14 @@ QtObject {
         if (recent.length === 0 && validHex(customAccent))
             recent.push(customAccent.toLowerCase())
 
+        var barBg = data.barBg
+        if (barBg !== "default" && barBg !== "theme")
+            barBg = "default"
+
+        var style = data.style
+        if (style !== "classic" && style !== "expressive")
+            style = "classic"
+
         return {
             "schema": 2,
             "mode": mode,
@@ -323,7 +438,9 @@ QtObject {
             "palette": Array.isArray(data.palette) ? data.palette : [],
             "accentWallpaper": typeof data.accentWallpaper === "string" ? data.accentWallpaper : "",
             "customAccent": customAccent,
-            "recentAccents": recent
+            "recentAccents": recent,
+            "barBg": barBg,
+            "style": style
         }
     }
 
@@ -375,14 +492,29 @@ QtObject {
         : []
     readonly property var palette: Array.isArray(themeState.palette) ? themeState.palette : []
     readonly property string wallpaper: typeof themeState.wallpaper === "string" ? themeState.wallpaper : ""
+    readonly property string barBgMode: themeState.barBg === "theme" ? "theme" : "default"
+    readonly property string styleMode: themeState.style === "expressive" ? "expressive" : "classic"
+    readonly property bool expressiveStyle: styleMode === "expressive"
 
     // Tương thích tên cũ dùng ở vài component.
     readonly property bool pickerMode: mode === "wallpaper"
 
-    readonly property int barH: 38
-    readonly property int ear: 20
+    // Expressive: đảo bar gọn 39px, bo tròn đều 2 đầu (ear + bo dưới = barH).
+    readonly property int barH: expressiveStyle ? 39 : 38
+    readonly property int ear: expressiveStyle ? 20 : 20
+    readonly property int barBottomRadius: expressiveStyle ? 19 : 14
 
     // --- Bảng màu ---
+    // Chế độ "đen mặc định" (#000000): nền đen thuần, card xám than trung tính,
+    // chữ kem; accent + các màu chức năng vẫn lấy theo theme đang dùng.
+    readonly property bool blackMode: barBgMode === "default"
+    readonly property color blackBg: "#000000"
+    readonly property color blackSoft: "#121212"
+    readonly property color blackHover: "#1d1d1d"
+    readonly property color blackBorder: "#2b2b2b"
+    readonly property color blackFg: "#f0e9dc"
+    readonly property color blackMuted: "#9c958a"
+
     readonly property var gruvboxColors: ({
         "base": "#1d2021",
         "soft": "#282828",
@@ -398,24 +530,108 @@ QtObject {
         "mauve": "#c4849a"
     })
 
-    readonly property color colBg: catppuccinActive && activeFlavor
-        ? activeFlavor.colors.base
-        : gruvboxColors.base
-    readonly property color colSoft: catppuccinActive && activeFlavor
-        ? activeFlavor.colors.surface0
-        : gruvboxColors.soft
-    readonly property color colHover: catppuccinActive && activeFlavor
-        ? activeFlavor.colors.surface1
-        : gruvboxColors.hover
-    readonly property color colBorder: catppuccinActive && activeFlavor
-        ? activeFlavor.colors.surface2
-        : gruvboxColors.border
-    readonly property color colFg: catppuccinActive && activeFlavor
-        ? activeFlavor.colors.text
-        : gruvboxColors.text
-    readonly property color colMuted: catppuccinActive && activeFlavor
-        ? activeFlavor.colors.subtext1
-        : gruvboxColors.muted
+    // Trộn 2 màu (cả hai phải là kiểu color, không phải chuỗi hex).
+    function mixColor(first, second, amount) {
+        var t = Math.max(0, Math.min(1, amount))
+        return Qt.rgba(
+            first.r * (1 - t) + second.r * t,
+            first.g * (1 - t) + second.g * t,
+            first.b * (1 - t) + second.b * t,
+            1)
+    }
+
+    // --- Palette gốc (style "Của mình") ---
+    readonly property color classicBg: blackMode
+        ? blackBg
+        : (catppuccinActive && activeFlavor
+            ? activeFlavor.colors.base
+            : gruvboxColors.base)
+    readonly property color classicSoft: blackMode
+        ? blackSoft
+        : (catppuccinActive && activeFlavor
+            ? activeFlavor.colors.surface0
+            : gruvboxColors.soft)
+    readonly property color classicHover: blackMode
+        ? blackHover
+        : (catppuccinActive && activeFlavor
+            ? activeFlavor.colors.surface1
+            : gruvboxColors.hover)
+    readonly property color classicBorder: blackMode
+        ? blackBorder
+        : (catppuccinActive && activeFlavor
+            ? activeFlavor.colors.surface2
+            : gruvboxColors.border)
+    readonly property color classicFg: blackMode
+        ? blackFg
+        : (catppuccinActive && activeFlavor
+            ? activeFlavor.colors.text
+            : gruvboxColors.text)
+    readonly property color classicMuted: blackMode
+        ? blackMuted
+        : (catppuccinActive && activeFlavor
+            ? activeFlavor.colors.subtext1
+            : gruvboxColors.muted)
+
+    readonly property bool lightSurface: (classicBg.r * 0.299
+        + classicBg.g * 0.587 + classicBg.b * 0.114) > 0.55
+
+    // Màu chữ/icon đặt trên một nền màu bất kỳ (đủ tương phản).
+    function onColor(fill) {
+        return (fill.r * 0.2126 + fill.g * 0.7152 + fill.b * 0.0722) > 0.42
+            ? "#101214"
+            : "#ffffff"
+    }
+    readonly property color onAccent: onColor(accent)
+
+    // --- Màu theo style ---
+    // "Của mình": giữ nguyên token như trước.
+    // "Giống video": panel xanh-đen, card xám-xanh nổi nhẹ, well tối cho
+    // các ô icon / segmented control, accent chỉ dùng cho phần đang chọn.
+    // Bar background vẫn do `barBg` quyết định độc lập (#000000 mặc định).
+    readonly property bool expressiveDark: expressiveStyle && !lightSurface
+    // Nền panel + đảo bar của style video: 1 màu duy nhất để morph không lệch màu.
+    readonly property color expPanelBg: expressiveDark ? "#080f15" : colBg
+    readonly property color colBg: !expressiveStyle
+        ? classicBg
+        : (lightSurface
+            ? mixColor(classicBg, Qt.rgba(1, 1, 1, 1), 0.35)
+            : "#0f1117")
+    // Nền khung bar: đen thuần #000000 hoặc theo base của theme.
+    readonly property color barBg: blackMode ? blackBg : colBg
+    readonly property color colSoft: !expressiveStyle
+        ? classicSoft
+        : (lightSurface
+            ? mixColor(mixColor(classicBg, Qt.rgba(1, 1, 1, 1), 0.52), accent, 0.05)
+            : "#191d27")
+    readonly property color colHover: !expressiveStyle
+        ? classicHover
+        : (lightSurface
+            ? mixColor(mixColor(classicBg, Qt.rgba(1, 1, 1, 1), 0.74), accent, 0.10)
+            : "#242a37")
+    readonly property color colBorder: !expressiveStyle
+        ? classicBorder
+        : (lightSurface
+            ? mixColor(classicBg, accent, 0.22)
+            : Qt.rgba(1, 1, 1, 0.09))
+    // Well tối bên trong card (lưới icon, segmented control, track…).
+    readonly property color colWell: !expressiveStyle
+        ? classicBg
+        : (lightSurface
+            ? mixColor(classicBg, Qt.rgba(0, 0, 0, 1), 0.05)
+            : "#0a0c11")
+    // Bề mặt nổi hơn card một bậc (pill tắt, tile nghỉ).
+    readonly property color colRaised: !expressiveStyle
+        ? classicHover
+        : (lightSurface
+            ? mixColor(mixColor(classicBg, Qt.rgba(1, 1, 1, 1), 0.78), accent, 0.12)
+            : "#202533")
+    // Tab/đoạn đang chọn kiểu video: accent pha trắng thành pale-blue.
+    readonly property color colAccentSoft: expressiveStyle
+        ? mixColor(accent, Qt.rgba(1, 1, 1, 1), 0.34)
+        : mixColor(classicSoft, accent, 0.22)
+    readonly property color onAccentSoft: onColor(colAccentSoft)
+    readonly property color colFg: classicFg
+    readonly property color colMuted: classicMuted
     readonly property color colTeal: accent
     readonly property color colSage: catppuccinActive && activeFlavor
         ? activeFlavor.colors.green
@@ -436,21 +652,30 @@ QtObject {
         ? activeFlavor.colors.mauve
         : gruvboxColors.mauve
 
-    readonly property string fontFamily: "JetBrainsMono Nerd Font"
+    readonly property string fontFamily: "Roboto Flex"
 
     // --- Token hình học dùng chung ---
-    readonly property int radiusSm: 6
-    readonly property int radiusMd: 10
-    readonly property int radiusLg: 16
+    // Classic giữ đúng số cũ; expressive bám bo góc panel/card của video.
+    readonly property int radiusXs: expressiveStyle ? 8 : 5
+    readonly property int radiusSm: expressiveStyle ? 12 : 6
+    readonly property int radiusChip: expressiveStyle ? 14 : 7
+    readonly property int radiusInner: expressiveStyle ? 12 : 8
+    readonly property int radiusTab: expressiveStyle ? 12 : 9
+    readonly property int radiusMd: expressiveStyle ? 18 : 10
+    readonly property int radiusCard: expressiveStyle ? 20 : 12
+    readonly property int radiusLg: expressiveStyle ? 24 : 16
+    readonly property int radiusXl: expressiveStyle ? 32 : 20
+    readonly property int radiusDock: expressiveStyle ? 24 : 14
+    readonly property int borderW: expressiveStyle ? 0 : 1
     readonly property int gapSm: 6
-    readonly property int gapMd: 10
-    readonly property int gapLg: 14
+    readonly property int gapMd: expressiveStyle ? 12 : 10
+    readonly property int gapLg: expressiveStyle ? 16 : 14
 
     // --- Panel ---
     readonly property int panelW: 400
     readonly property int notifPanelW: 380
     readonly property int ccPanelW: 760
-    readonly property int panelPad: 14
+    readonly property int panelPad: expressiveStyle ? 18 : 14
     readonly property int panelMaxH: 620
 
     // --- Cỡ chữ ---

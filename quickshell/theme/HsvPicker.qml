@@ -3,6 +3,7 @@ import QtQuick
 Item {
     id: root
 
+    property var theme
     property string initialHex: "#cba6f7"
     property real hue: 0.78
     property real sat: 0.55
@@ -118,7 +119,7 @@ Item {
 
         width: parent.width
         height: 150
-        radius: 9
+        radius: root.theme.expressiveStyle ? 20 : 9
         clip: true
         color: Qt.hsva(root.hue, 1, 1, 1)
 
@@ -148,7 +149,7 @@ Item {
         Rectangle {
             width: 14
             height: 14
-            radius: 7
+            radius: root.theme.radiusChip
             x: Math.round(root.sat * (svSquare.width - width))
             y: Math.round((1 - root.val) * (svSquare.height - height))
             color: "transparent"
@@ -158,7 +159,7 @@ Item {
                 anchors.centerIn: parent
                 width: 8
                 height: 8
-                radius: 4
+                radius: root.theme.expressiveStyle ? height / 2 : 4
                 color: root.hsvToHex(root.hue, root.sat, root.val)
                 border.width: 1
                 border.color: Qt.rgba(0, 0, 0, 0.35)
@@ -189,7 +190,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
             height: 10
-            radius: 5
+            radius: root.theme.expressiveStyle ? height / 2 : 5
             clip: true
 
             Canvas {
@@ -215,7 +216,7 @@ Item {
         Rectangle {
             width: 14
             height: 14
-            radius: 7
+            radius: root.theme.radiusChip
             anchors.verticalCenter: parent.verticalCenter
             x: Math.round(root.hue * (hueBar.width - width))
             color: "transparent"
@@ -225,7 +226,7 @@ Item {
                 anchors.centerIn: parent
                 width: 8
                 height: 8
-                radius: 4
+                radius: root.theme.expressiveStyle ? height / 2 : 4
                 color: Qt.hsva(root.hue, 1, 1, 1)
             }
         }

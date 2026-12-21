@@ -12,10 +12,35 @@ Item {
     required property var notifManager
     property var hostWindow: null
     property var themeMenu: null
+    property var settingsMenu: null
+    property var wallpaperPicker: null
+    property var launcher: null
 
     property bool isOpen: false
-    readonly property int panelWidth: 760
-    readonly property int mainHeight: 430
+
+    readonly property bool exp: theme.expressiveStyle
+    readonly property int bodyPad: exp ? 18 : 16
+    // Expressive (giống video): panel gọn ~400px, dính đỉnh, tự tính theo nội dung.
+    // Phóng to nhẹ toàn bộ giao diện CC (1.10×) để dễ đọc hơn mà vẫn cân đối.
+    readonly property real expScale: 1.10
+    readonly property int panelWidth: exp ? 400 : 760
+    readonly property real expPanelWidth: Math.round(panelWidth * expScale)
+    readonly property real expPanelHeight: expView.implicitHeight * expScale
+    readonly property int mainHeight: exp ? 464 : 430
+    readonly property int headerH: exp ? 48 : 42
+    readonly property int toggleH: exp ? 46 : 40
+    readonly property int toggleGap: 8
+    // Classic giữ đúng khoảng chừa cũ (142); Expressive tính theo nút cao hơn.
+    readonly property int toggleGridH: exp ? (toggleH * 3 + toggleGap * 2) : 142
+    readonly property int sliderCardH: exp ? 98 : 88
+    readonly property int appearanceCardH: mainHeight - toggleGridH - sliderCardH - 20
+    readonly property int mediaCardH: exp ? 160 : 150
+    readonly property int weatherCardH: 66
+    readonly property int calendarCardH: mainHeight - mediaCardH - weatherCardH - 20
+    readonly property int colGap: exp ? 12 : 10
+    readonly property int colLeft: exp ? 238 : 214
+    readonly property int colMid: exp ? 272 : 244
+    readonly property int colRight: panelWidth - bodyPad * 2 - colLeft - colMid - colGap * 2
 
     // Trạng thái hệ thống
     property int volPct: 50
@@ -26,12 +51,17 @@ Item {
     property bool nightOn: false
     property bool caffeineOn: false
     property bool obsRunning: false
+    property bool visualizerOn: false
+    property string powerProfile: "balanced"
     property string userName: "user"
     property string uptimeText: ""
     property string weatherTemp: "--°C"
     property string weatherCond: "Loading..."
     property string weatherCity: "Local"
+    property string wifiSsid: ""
     property string confirmPowerAction: ""
+    property int batteryPct: -1
+    property string batteryState: ""
 
     // Calendar state
     property int calYear: new Date().getFullYear()
@@ -86,7 +116,10 @@ Item {
 
     width: panelWidth
     implicitWidth: panelWidth
-    implicitHeight: ccBody.implicitHeight + 28
+    // Expressive: panel dính đỉnh, cao đúng theo nội dung (369px); classic giữ 28px đệm cũ.
+    implicitHeight: (ccWin.exp ? ccWin.expPanelHeight : ccBody.implicitHeight + 28)
+    // Bán kính góc trên hiện tại của shape để nền CC khớp tuyệt đối khi morph.
+    property real topCornerRadius: 0
 
     IdleInhibitor {
         enabled: ccWin.caffeineOn && ccWin.hostWindow !== null
@@ -134,8 +167,25 @@ Item {
                     ccWin.obsRunning = (p[6] === "1")
                     ccWin.userName = p[7] || "user"
                     ccWin.uptimeText = p[8] || ""
+                    ccWin.wifiSsid = p[9] || ""
+                    ccWin.powerProfile = p[10] || "balanced"
+                    ccWin.batteryPct = p.length > 11 ? (parseInt(p[11]) || -1) : -1
+                    ccWin.batteryState = p.length > 12 ? (p[12] || "") : ""
                 }
             }
+        }
+    }
+
+    // Đảo bar cần trạng thái hệ thống (pin, Wi-Fi, Bluetooth, âm lượng, độ sáng)
+    // ngay cả khi CC đóng, nên đồng bộ định kỳ ở style expressive.
+    Timer {
+        interval: 5000
+        running: ccWin.exp
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            if (!syncProc.running)
+                syncProc.running = true
         }
     }
 
@@ -155,6 +205,16 @@ Item {
         }
     }
 
+    // Xoá cache xong mới chạy lại weatherProc để chắc chắn lấy dữ liệu mới.
+    Process {
+        id: weatherRefreshClear
+        command: ["sh", "-c", "rm -f /tmp/qs_weather_cache"]
+        onExited: function(exitCode, exitStatus) {
+            if (!weatherProc.running)
+                weatherProc.running = true
+        }
+    }
+
     Timer {
         interval: 900000
         running: true
@@ -167,6 +227,24 @@ Item {
     Process { id: runProc }
 
     function execCmd(cmdList) { runProc.exec(cmdList) }
+
+    function setVolume(pct) {
+        var v = Math.max(0, Math.min(100, Math.round(pct)))
+        ccWin.volPct = v
+        ccWin.volMuted = false
+        execCmd(["sh", "-c", "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 && wpctl set-volume @DEFAULT_AUDIO_SINK@ " + (v / 100).toFixed(2)])
+    }
+
+    function toggleMute() {
+        ccWin.volMuted = !ccWin.volMuted
+        execCmd(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
+    }
+
+    function setBrightness(pct) {
+        var b = Math.max(5, Math.min(100, Math.round(pct)))
+        ccWin.brightPct = b
+        execCmd(["brightnessctl", "s", b + "%"])
+    }
 
     function setNightLight(enable) {
         ccWin.nightOn = enable
@@ -196,6 +274,23 @@ Item {
         close()
         if (themeMenu)
             themeMenu.open()
+    }
+
+    function openSettingsMenu() {
+        close()
+        if (settingsMenu)
+            settingsMenu.open()
+    }
+
+    function openWallpaperMenu() {
+        close()
+        if (wallpaperPicker)
+            wallpaperPicker.open()
+    }
+
+    function refreshWeather() {
+        if (!weatherRefreshClear.running)
+            weatherRefreshClear.running = true
     }
 
     function stepMonth(delta) {
@@ -235,43 +330,46 @@ Item {
 
     Column {
         id: ccBody
-        x: 16
-        y: 14
-        width: parent.width - 32
-        spacing: 10
+        visible: !ccWin.exp
+        x: ccWin.bodyPad
+        y: ccWin.exp ? 16 : 14
+        width: parent.width - ccWin.bodyPad * 2
+        spacing: ccWin.exp ? 12 : 10
 
         // ── Header ────────────────────────────────────────────────────────
         Rectangle {
             width: parent.width
-            height: 42
-            radius: ccWin.theme.radiusMd
-            color: Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
-                ccWin.theme.accent.b, 0.07)
-            border.width: 1
+            height: ccWin.headerH
+            radius: ccWin.exp ? ccWin.headerH / 2 : ccWin.theme.radiusMd
+            color: ccWin.exp
+                ? ccWin.theme.colSoft
+                : Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
+                    ccWin.theme.accent.b, 0.07)
+            border.width: ccWin.exp ? 0 : 1
             border.color: Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
                 ccWin.theme.accent.b, 0.22)
 
             Row {
                 anchors.left: parent.left
-                anchors.leftMargin: 10
+                anchors.leftMargin: ccWin.exp ? 12 : 10
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
 
                 Rectangle {
-                    width: 28
-                    height: 28
-                    radius: 14
-                    color: ccWin.theme.colBg
-                    border.width: 1
+                    width: ccWin.exp ? 32 : 28
+                    height: ccWin.exp ? 32 : 28
+                    radius: width / 2
+                    color: ccWin.exp ? ccWin.theme.accent : ccWin.theme.colBg
+                    border.width: ccWin.exp ? 0 : 1
                     border.color: ccWin.theme.colTeal
                     anchors.verticalCenter: parent.verticalCenter
 
                     Text {
                         anchors.centerIn: parent
                         text: ""
-                        color: ccWin.theme.colTeal
+                        color: ccWin.exp ? ccWin.theme.onAccent : ccWin.theme.colTeal
                         font.family: ccWin.theme.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: ccWin.exp ? 15 : 13
                     }
                 }
 
@@ -331,23 +429,23 @@ Item {
 
             Row {
                 anchors.right: parent.right
-                anchors.rightMargin: 8
+                anchors.rightMargin: ccWin.exp ? 12 : 8
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
+                spacing: ccWin.exp ? 6 : 4
 
                 // VI / EN dùng chung state với theme menu.
                 Rectangle {
-                    width: 52
-                    height: 24
-                    radius: 6
+                    width: ccWin.exp ? 58 : 52
+                    height: ccWin.exp ? 28 : 24
+                    radius: ccWin.exp ? height / 2 : 6
                     anchors.verticalCenter: parent.verticalCenter
                     color: ccWin.theme.colBg
-                    border.width: 1
+                    border.width: ccWin.exp ? 0 : 1
                     border.color: ccWin.theme.colBorder
 
                     Row {
                         anchors.fill: parent
-                        anchors.margins: 2
+                        anchors.margins: ccWin.exp ? 3 : 2
                         spacing: 2
 
                         Repeater {
@@ -360,21 +458,25 @@ Item {
 
                                 width: (parent.width - 2) / 2
                                 height: parent.height
-                                radius: 4
+                                radius: ccWin.exp ? height / 2 : 4
                                 color: active
-                                    ? Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
-                                        ccWin.theme.accent.b, 0.35)
+                                    ? (ccWin.exp
+                                        ? ccWin.theme.accent
+                                        : Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
+                                            ccWin.theme.accent.b, 0.35))
                                     : "transparent"
-                                border.width: active ? 1 : 0
+                                border.width: active && !ccWin.exp ? 1 : 0
                                 border.color: Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
                                     ccWin.theme.accent.b, 0.7)
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: code.toUpperCase()
-                                    color: active ? ccWin.theme.colFg : ccWin.theme.colMuted
+                                    color: active
+                                        ? (ccWin.exp ? ccWin.theme.onAccent : ccWin.theme.colFg)
+                                        : ccWin.theme.colMuted
                                     font.family: ccWin.theme.fontFamily
-                                    font.pixelSize: 8
+                                    font.pixelSize: ccWin.exp ? 9 : 8
                                     font.bold: true
                                 }
 
@@ -400,9 +502,9 @@ Item {
                     delegate: Rectangle {
                         required property var modelData
                         readonly property bool armed: ccWin.confirmPowerAction === modelData.key
-                        width: 24
-                        height: 24
-                        radius: 6
+                        width: ccWin.exp ? 30 : 24
+                        height: ccWin.exp ? 30 : 24
+                        radius: ccWin.exp ? width / 2 : 6
                         color: (armed || pMouse.containsMouse) ? ccWin.theme.colHover : ccWin.theme.colBg
                         border.width: armed ? 1 : 0
                         border.color: ccWin.theme.colRed
@@ -414,7 +516,7 @@ Item {
                                 ? ccWin.theme.colRed
                                 : (pMouse.containsMouse ? ccWin.theme.colFg : ccWin.theme.colMuted)
                             font.family: ccWin.theme.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: ccWin.exp ? 12 : 11
                             font.bold: armed
                         }
 
@@ -429,9 +531,9 @@ Item {
                 }
 
                 Rectangle {
-                    width: 24
-                    height: 24
-                    radius: 6
+                    width: ccWin.exp ? 30 : 24
+                    height: ccWin.exp ? 30 : 24
+                    radius: ccWin.exp ? width / 2 : 6
                     color: closeBtn.containsMouse ? ccWin.theme.colHover : ccWin.theme.colBg
 
                     Text {
@@ -439,7 +541,7 @@ Item {
                         text: ""
                         color: closeBtn.containsMouse ? ccWin.theme.colFg : ccWin.theme.colMuted
                         font.family: ccWin.theme.fontFamily
-                        font.pixelSize: 11
+                        font.pixelSize: ccWin.exp ? 12 : 11
                     }
 
                     MouseArea {
@@ -457,24 +559,24 @@ Item {
         Row {
             width: parent.width
             height: ccWin.mainHeight
-            spacing: 10
+            spacing: ccWin.colGap
 
             // Left: quick toggles, sliders, appearance
             Column {
-                width: 214
+                width: ccWin.colLeft
                 height: parent.height
-                spacing: 10
+                spacing: ccWin.exp ? 12 : 10
 
                 Grid {
                     width: parent.width
                     columns: 2
-                    columnSpacing: 8
-                    rowSpacing: 8
+                    columnSpacing: ccWin.toggleGap
+                    rowSpacing: ccWin.toggleGap
 
                     QuickToggle {
                         theme: ccWin.theme
-                        width: (parent.width - 8) / 2
-                        height: 40
+                        width: (parent.width - ccWin.toggleGap) / 2
+                        height: ccWin.toggleH
                         label: ccWin.theme.tr("wifi")
                         icon: ccWin.wifiOn ? "" : "󰖪"
                         active: ccWin.wifiOn
@@ -487,8 +589,8 @@ Item {
 
                     QuickToggle {
                         theme: ccWin.theme
-                        width: (parent.width - 8) / 2
-                        height: 40
+                        width: (parent.width - ccWin.toggleGap) / 2
+                        height: ccWin.toggleH
                         label: ccWin.theme.tr("bluetooth")
                         icon: ""
                         active: ccWin.btOn
@@ -501,8 +603,8 @@ Item {
 
                     QuickToggle {
                         theme: ccWin.theme
-                        width: (parent.width - 8) / 2
-                        height: 40
+                        width: (parent.width - ccWin.toggleGap) / 2
+                        height: ccWin.toggleH
                         label: ccWin.theme.tr("night")
                         icon: "󰃛"
                         active: ccWin.nightOn
@@ -512,8 +614,8 @@ Item {
 
                     QuickToggle {
                         theme: ccWin.theme
-                        width: (parent.width - 8) / 2
-                        height: 40
+                        width: (parent.width - ccWin.toggleGap) / 2
+                        height: ccWin.toggleH
                         label: ccWin.theme.tr("caffeine")
                         icon: "󰅶"
                         active: ccWin.caffeineOn
@@ -523,8 +625,8 @@ Item {
 
                     QuickToggle {
                         theme: ccWin.theme
-                        width: (parent.width - 8) / 2
-                        height: 40
+                        width: (parent.width - ccWin.toggleGap) / 2
+                        height: ccWin.toggleH
                         label: ccWin.theme.tr("obs")
                         icon: ""
                         active: ccWin.obsRunning
@@ -537,8 +639,8 @@ Item {
 
                     QuickToggle {
                         theme: ccWin.theme
-                        width: (parent.width - 8) / 2
-                        height: 40
+                        width: (parent.width - ccWin.toggleGap) / 2
+                        height: ccWin.toggleH
                         label: ccWin.theme.tr("dnd")
                         icon: ccWin.notifManager.dndOn ? "󰂛" : "󰂚"
                         active: ccWin.notifManager.dndOn
@@ -549,15 +651,17 @@ Item {
 
                 Rectangle {
                     width: parent.width
-                    height: 88
-                    radius: ccWin.theme.radiusMd
+                    height: ccWin.sliderCardH
+                    radius: ccWin.exp ? ccWin.theme.radiusLg : ccWin.theme.radiusMd
                     color: ccWin.theme.colSoft
+                    border.width: ccWin.exp ? 0 : (ccWin.theme.blackMode ? 1 : 0)
+                    border.color: ccWin.theme.colBorder
 
                     Column {
-                        x: 10
-                        y: 10
-                        width: parent.width - 20
-                        spacing: 10
+                        x: ccWin.exp ? 12 : 10
+                        y: ccWin.exp ? 12 : 10
+                        width: parent.width - (ccWin.exp ? 24 : 20)
+                        spacing: ccWin.exp ? 12 : 10
 
                         ControlSlider {
                             theme: ccWin.theme
@@ -597,8 +701,8 @@ Item {
 
                 Rectangle {
                     width: parent.width
-                    height: ccWin.mainHeight - 142 - 88 - 20
-                    radius: ccWin.theme.radiusMd
+                    height: ccWin.appearanceCardH
+                    radius: ccWin.exp ? ccWin.theme.radiusLg : ccWin.theme.radiusMd
                     color: ccWin.theme.colSoft
                     clip: true
 
@@ -632,9 +736,9 @@ Item {
                         spacing: 3
 
                         Rectangle {
-                            width: 26
-                            height: 3
-                            radius: 1.5
+                            width: ccWin.exp ? 34 : 26
+                            height: ccWin.exp ? 4 : 3
+                            radius: height / 2
                             color: ccWin.theme.accent
                         }
 
@@ -666,33 +770,35 @@ Item {
 
             // Middle: media, weather, calendar
             Column {
-                width: 244
+                width: ccWin.colMid
                 height: parent.height
-                spacing: 10
+                spacing: ccWin.exp ? 12 : 10
 
                 Rectangle {
                     width: parent.width
-                    height: 150
-                    radius: ccWin.theme.radiusMd
-                    color: Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
-                        ccWin.theme.accent.b, 0.06)
-                    border.width: 1
+                    height: ccWin.mediaCardH
+                    radius: ccWin.exp ? ccWin.theme.radiusLg : ccWin.theme.radiusMd
+                    color: ccWin.exp
+                        ? ccWin.theme.mixColor(ccWin.theme.colSoft, ccWin.theme.colTeal, 0.20)
+                        : Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
+                            ccWin.theme.accent.b, 0.06)
+                    border.width: ccWin.exp ? 0 : 1
                     border.color: Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
                         ccWin.theme.accent.b, 0.16)
 
                     Column {
                         anchors.fill: parent
-                        anchors.margins: 9
-                        spacing: 7
+                        anchors.margins: ccWin.exp ? 11 : 9
+                        spacing: ccWin.exp ? 8 : 7
 
                         Row {
                             width: parent.width
-                            spacing: 8
+                            spacing: ccWin.exp ? 10 : 8
 
                             Rectangle {
-                                width: 44
-                                height: 44
-                                radius: 8
+                                width: ccWin.exp ? 50 : 44
+                                height: ccWin.exp ? 50 : 44
+                                radius: ccWin.exp ? 18 : 8
                                 color: ccWin.theme.colBg
                                 clip: true
 
@@ -708,13 +814,13 @@ Item {
                                     text: "󰎈"
                                     color: ccWin.theme.colTeal
                                     font.family: ccWin.theme.fontFamily
-                                    font.pixelSize: 18
+                                    font.pixelSize: ccWin.exp ? 20 : 18
                                     visible: !ccWin.activePlayer || !ccWin.activePlayer.trackArtUrl
                                 }
                             }
 
                             Column {
-                                width: parent.width - 52
+                                width: parent.width - (ccWin.exp ? 60 : 52)
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 2
 
@@ -743,18 +849,23 @@ Item {
                             }
                         }
 
-                        Item { width: 1; height: 5 }
+                        Item { width: 1; height: ccWin.exp ? 6 : 5 }
 
                         Row {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 14
+                            spacing: ccWin.exp ? 18 : 14
 
                             Rectangle {
-                                width: 30; height: 30; radius: 15
+                                width: ccWin.exp ? 36 : 30
+                                height: ccWin.exp ? 36 : 30
+                                radius: width / 2
                                 color: prevM.containsMouse ? ccWin.theme.colHover : ccWin.theme.colBg
+                                border.width: ccWin.exp ? 0 : (ccWin.theme.blackMode ? 1 : 0)
+                                border.color: ccWin.theme.colBorder
                                 Text {
                                     anchors.centerIn: parent; text: "󰒮"
-                                    color: ccWin.theme.colFg; font.family: ccWin.theme.fontFamily; font.pixelSize: 14
+                                    color: ccWin.theme.colFg; font.family: ccWin.theme.fontFamily
+                                    font.pixelSize: ccWin.exp ? 15 : 14
                                 }
                                 MouseArea {
                                     id: prevM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -763,12 +874,16 @@ Item {
                             }
 
                             Rectangle {
-                                width: 34; height: 34; radius: 17
+                                width: ccWin.exp ? 42 : 34
+                                height: ccWin.exp ? 42 : 34
+                                radius: width / 2
                                 color: ccWin.theme.colTeal
                                 Text {
                                     anchors.centerIn: parent
                                     text: (ccWin.activePlayer && ccWin.activePlayer.isPlaying) ? "󰏤" : "󰐊"
-                                    color: ccWin.theme.colBg; font.family: ccWin.theme.fontFamily; font.pixelSize: 15
+                                    color: ccWin.exp ? ccWin.theme.onAccent : ccWin.theme.colBg
+                                    font.family: ccWin.theme.fontFamily
+                                    font.pixelSize: ccWin.exp ? 17 : 15
                                 }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -777,11 +892,16 @@ Item {
                             }
 
                             Rectangle {
-                                width: 30; height: 30; radius: 15
+                                width: ccWin.exp ? 36 : 30
+                                height: ccWin.exp ? 36 : 30
+                                radius: width / 2
                                 color: nextM.containsMouse ? ccWin.theme.colHover : ccWin.theme.colBg
+                                border.width: ccWin.exp ? 0 : (ccWin.theme.blackMode ? 1 : 0)
+                                border.color: ccWin.theme.colBorder
                                 Text {
                                     anchors.centerIn: parent; text: "󰒭"
-                                    color: ccWin.theme.colFg; font.family: ccWin.theme.fontFamily; font.pixelSize: 14
+                                    color: ccWin.theme.colFg; font.family: ccWin.theme.fontFamily
+                                    font.pixelSize: ccWin.exp ? 15 : 14
                                 }
                                 MouseArea {
                                     id: nextM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -794,29 +914,29 @@ Item {
 
                 Rectangle {
                     width: parent.width
-                    height: 66
-                    radius: ccWin.theme.radiusMd
+                    height: ccWin.weatherCardH
+                    radius: ccWin.exp ? ccWin.theme.radiusLg : ccWin.theme.radiusMd
                     color: Qt.rgba(ccWin.theme.colAmber.r, ccWin.theme.colAmber.g,
-                        ccWin.theme.colAmber.b, 0.06)
-                    border.width: 1
+                        ccWin.theme.colAmber.b, ccWin.exp ? 0.14 : 0.06)
+                    border.width: ccWin.exp ? 0 : 1
                     border.color: Qt.rgba(ccWin.theme.colAmber.r, ccWin.theme.colAmber.g,
-                        ccWin.theme.colAmber.b, 0.18)
+                        ccWin.theme.colAmber.b, ccWin.exp ? 0.24 : 0.18)
 
                     Row {
                         anchors.fill: parent
-                        anchors.margins: 10
-                        spacing: 10
+                        anchors.margins: ccWin.exp ? 12 : 10
+                        spacing: ccWin.exp ? 12 : 10
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "󰖕"
                             color: ccWin.theme.colAmber
                             font.family: ccWin.theme.fontFamily
-                            font.pixelSize: 22
+                            font.pixelSize: ccWin.exp ? 26 : 22
                         }
 
                         Column {
-                            width: parent.width - 34
+                            width: parent.width - (ccWin.exp ? 40 : 34)
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 1
 
@@ -824,7 +944,7 @@ Item {
                                 text: ccWin.weatherTemp
                                 color: ccWin.theme.colFg
                                 font.family: ccWin.theme.fontFamily
-                                font.pixelSize: 15
+                                font.pixelSize: ccWin.exp ? 17 : 15
                                 font.bold: true
                             }
 
@@ -842,16 +962,18 @@ Item {
 
                 Rectangle {
                     width: parent.width
-                    height: ccWin.mainHeight - 150 - 66 - 20
-                    radius: ccWin.theme.radiusMd
+                    height: ccWin.calendarCardH
+                    radius: ccWin.exp ? ccWin.theme.radiusLg : ccWin.theme.radiusMd
                     color: ccWin.theme.colSoft
+                    border.width: ccWin.exp ? 0 : (ccWin.theme.blackMode ? 1 : 0)
+                    border.color: ccWin.theme.colBorder
 
                     Column {
                         id: calCol
-                        x: 8
-                        y: 8
-                        width: parent.width - 16
-                        spacing: 6
+                        x: ccWin.exp ? 12 : 8
+                        y: ccWin.exp ? 12 : 8
+                        width: parent.width - 2 * x
+                        spacing: ccWin.exp ? 8 : 6
 
                         Item {
                             width: parent.width
@@ -931,13 +1053,15 @@ Item {
 
                                     width: parent.width / 7
                                     height: 18
-                                    radius: 5
+                                    radius: ccWin.exp ? 9 : 5
                                     color: isToday ? ccWin.theme.colTeal : "transparent"
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: modelData > 0 ? modelData : ""
-                                        color: isToday ? ccWin.theme.colBg : ccWin.theme.colFg
+                                        color: isToday
+                                            ? (ccWin.exp ? ccWin.theme.onAccent : ccWin.theme.colBg)
+                                            : ccWin.theme.colFg
                                         font.family: ccWin.theme.fontFamily
                                         font.pixelSize: 10
                                         font.bold: isToday
@@ -951,13 +1075,13 @@ Item {
 
             // Right: merged notifications
             Column {
-                width: 250
+                width: ccWin.colRight
                 height: parent.height
-                spacing: 8
+                spacing: ccWin.exp ? 10 : 8
 
                 Item {
                     width: parent.width
-                    height: 24
+                    height: ccWin.exp ? 28 : 24
 
                     Text {
                         anchors.left: parent.left
@@ -978,11 +1102,11 @@ Item {
 
                         Rectangle {
                             readonly property bool on: ccWin.notifManager.dndOn
-                            width: dndRow.implicitWidth + 14
-                            height: 22
-                            radius: 11
+                            width: dndRow.implicitWidth + (ccWin.exp ? 18 : 14)
+                            height: ccWin.exp ? 26 : 22
+                            radius: height / 2
                             color: on ? ccWin.theme.colRed : ccWin.theme.colSoft
-                            border.width: 1
+                            border.width: ccWin.exp ? 0 : 1
                             border.color: on ? ccWin.theme.colRed : ccWin.theme.colBorder
 
                             Behavior on color { ColorAnimation { duration: 140 } }
@@ -995,7 +1119,9 @@ Item {
                                 Text {
                                     text: ccWin.notifManager.dndOn ? "󰂛" : "󰂚"
                                     color: ccWin.notifManager.dndOn
-                                        ? ccWin.theme.colBg
+                                        ? (ccWin.exp
+                                            ? ccWin.theme.onColor(ccWin.theme.colRed)
+                                            : ccWin.theme.colBg)
                                         : ccWin.theme.colMuted
                                     font.family: ccWin.theme.fontFamily
                                     font.pixelSize: 10
@@ -1004,7 +1130,9 @@ Item {
                                 Text {
                                     text: ccWin.theme.tr("dnd")
                                     color: ccWin.notifManager.dndOn
-                                        ? ccWin.theme.colBg
+                                        ? (ccWin.exp
+                                            ? ccWin.theme.onColor(ccWin.theme.colRed)
+                                            : ccWin.theme.colBg)
                                         : ccWin.theme.colMuted
                                     font.family: ccWin.theme.fontFamily
                                     font.pixelSize: 9
@@ -1021,9 +1149,9 @@ Item {
 
                         Rectangle {
                             visible: ccWin.notifManager.count > 0
-                            width: clearTxt.implicitWidth + 10
-                            height: 22
-                            radius: 6
+                            width: clearTxt.implicitWidth + (ccWin.exp ? 14 : 10)
+                            height: ccWin.exp ? 26 : 22
+                            radius: ccWin.exp ? height / 2 : 6
                             color: clearArea.containsMouse
                                 ? ccWin.theme.colHover
                                 : "transparent"
@@ -1054,7 +1182,7 @@ Item {
                 Flickable {
                     id: notifFlick
                     width: parent.width
-                    height: parent.height - 32
+                    height: parent.height - (ccWin.exp ? 38 : 32)
                     clip: true
                     contentWidth: width
                     contentHeight: notifColumn.implicitHeight
@@ -1069,12 +1197,16 @@ Item {
                             visible: ccWin.notifManager.count === 0
                             width: parent.width
                             height: Math.max(120, notifFlick.height - 4)
-                            radius: ccWin.theme.radiusMd
-                            color: Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
-                                ccWin.theme.accent.b, 0.05)
-                            border.width: 1
-                            border.color: Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
-                                ccWin.theme.accent.b, 0.14)
+                            radius: ccWin.exp ? ccWin.theme.radiusLg : ccWin.theme.radiusMd
+                            color: ccWin.exp
+                                ? ccWin.theme.colSoft
+                                : Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
+                                    ccWin.theme.accent.b, 0.05)
+                            border.width: ccWin.exp ? 0 : 1
+                            border.color: ccWin.exp
+                                ? ccWin.theme.colBorder
+                                : Qt.rgba(ccWin.theme.accent.r, ccWin.theme.accent.g,
+                                    ccWin.theme.accent.b, 0.14)
 
                             Column {
                                 anchors.centerIn: parent
@@ -1135,5 +1267,15 @@ Item {
                 }
             }
         }
+    }
+
+    // Giao diện Control Center mới theo video (chỉ hiện ở style "Giống video").
+    ExpressiveControlCenter {
+        id: expView
+        visible: ccWin.exp
+        theme: ccWin.theme
+        cc: ccWin
+        scale: ccWin.expScale
+        transformOrigin: Item.Top
     }
 }

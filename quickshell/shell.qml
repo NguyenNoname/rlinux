@@ -6,6 +6,8 @@ import "./dock"
 import "./controlcenter"
 import "./launcher"
 import "./theme"
+import "./settings"
+import "./osd"
 
 ShellRoot {
     id: root
@@ -28,6 +30,8 @@ ShellRoot {
         notifManager: notifManager
         launcher: launcherState
         themeMenu: themeMenu
+        settingsMenu: settingsMenu
+        wallpaperPicker: wallpaperPicker
     }
 
     NotificationToasts {
@@ -40,14 +44,34 @@ ShellRoot {
         theme: theme
     }
 
+    WallpaperPicker {
+        id: wallpaperPicker
+        theme: theme
+    }
+
     ThemeMenu {
         id: themeMenu
         theme: theme
         controlCenter: bar.controlCenter
+        wallpaperPicker: wallpaperPicker
+        settingsMenu: settingsMenu
+    }
+
+    SettingsMenu {
+        id: settingsMenu
+        theme: theme
+        controlCenter: bar.controlCenter
+        themeMenu: themeMenu
+        wallpaperPicker: wallpaperPicker
+        notifManager: notifManager
     }
 
     AppLauncher {
         theme: theme
         state: launcherState
+    }
+
+    ExpressiveOsd {
+        theme: theme
     }
 }

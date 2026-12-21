@@ -65,9 +65,11 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.collapsedW + (root.expandedW - root.collapsedW) * root.grow
         height: 34 + (content.implicitHeight + 22 - 34) * root.grow
-        radius: 12 + 7 * root.grow
-        color: root.theme.colBg
-        border.width: 1
+        radius: root.theme.expressiveStyle
+            ? 18 + 10 * root.grow
+            : 12 + 7 * root.grow
+        color: root.theme.expressiveStyle ? root.theme.colSoft : root.theme.colBg
+        border.width: root.theme.expressiveStyle ? 0 : 1
         border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b,
             0.35 + 0.25 * root.grow)
         clip: true
@@ -97,7 +99,7 @@ Item {
             Rectangle {
                 width: 30
                 height: 30
-                radius: 9
+                radius: root.theme.expressiveStyle ? 15 : 9
                 color: root.accentSoft
                 border.width: 1
                 border.color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.35)
@@ -162,7 +164,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: 5
+                radius: root.theme.expressiveStyle ? 9 : 5
                 color: closeArea.containsMouse ? root.accentSoft : "transparent"
             }
 

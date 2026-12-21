@@ -15,6 +15,8 @@ PanelWindow {
         function toggle(): void { root.state.toggle() }
         function open(): void { root.state.show() }
         function close(): void { root.state.hide() }
+        function mode(m: string): void { expView.setMode(m) }
+        function query(t: string): void { expView.setQuery(t) }
     }
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -46,6 +48,7 @@ PanelWindow {
     // ── State ──────────────────────────────────────────────────────────────
     property string searchQuery: ""
     property int selectedIndex: 0
+    readonly property bool exp: theme.expressiveStyle
     readonly property bool isSearching: searchQuery.trim() !== ""
 
     readonly property var filteredApps: {
@@ -96,15 +99,20 @@ PanelWindow {
     onFilteredAppsChanged: selectedIndex = 0
 
     // ── Accent colours (Gruvbox) ───────────────────────────────────────────
-    readonly property color accentFill: Qt.rgba(theme.colTeal.r, theme.colTeal.g, theme.colTeal.b, 0.16)
-    readonly property color accentIcon: Qt.rgba(theme.colTeal.r, theme.colTeal.g, theme.colTeal.b, 0.26)
+    readonly property color accentFill: theme.expressiveStyle
+        ? theme.accent
+        : Qt.rgba(theme.colTeal.r, theme.colTeal.g, theme.colTeal.b, 0.16)
+    readonly property color accentIcon: theme.expressiveStyle
+        ? theme.onAccent
+        : Qt.rgba(theme.colTeal.r, theme.colTeal.g, theme.colTeal.b, 0.26)
     readonly property color fgDim: Qt.rgba(theme.colFg.r, theme.colFg.g, theme.colFg.b, 0.72)
 
     // ── Panel geometry ─────────────────────────────────────────────────────
     readonly property int maxVisible: 7
     readonly property int itemH: 42
     readonly property int panelW: 440
-    readonly property int panelH: 88 + Math.min(filteredApps.length, maxVisible) * itemH
+    readonly property int panelH: (root.exp ? 106 : 88)
+        + Math.min(filteredApps.length, maxVisible) * itemH
 
     function launchEntry(entry) {
         if (!entry)
@@ -118,7 +126,8 @@ PanelWindow {
         if (filteredApps.length === 0)
             return
         selectedIndex = (selectedIndex + delta + filteredApps.length) % filteredApps.length
-        listView.positionViewAtIndex(selectedIndex, ListView.Contain)
+        if (!root.exp)
+            listView.positionViewAtIndex(selectedIndex, ListView.Contain)
     }
 
     Connections {
@@ -147,6 +156,7 @@ PanelWindow {
     Rectangle {
         id: panel
 
+        visible: !root.exp
         width: root.panelW
         height: root.panelH
         clip: true
@@ -160,7 +170,7 @@ PanelWindow {
         bottomLeftRadius: 0
         bottomRightRadius: 0
         border.color: root.theme.colBorder
-        border.width: 1
+        border.width: root.theme.expressiveStyle ? 0 : 1
 
         Behavior on height {
             NumberAnimation {
@@ -214,16 +224,16 @@ PanelWindow {
             Rectangle {
                 width: parent.width
                 height: 44
-                radius: root.theme.radiusMd
-                color: root.theme.colSoft
+                radius: root.exp ? height / 2 : root.theme.radiusMd
+                color: root.exp ? root.theme.colWell : root.theme.colSoft
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: root.theme.radiusMd
+                    radius: parent.radius
                     color: "transparent"
                     border.color: root.theme.colTeal
                     border.width: 1
-                    opacity: searchInput.activeFocus ? 0.55 : 0
+                    opacity: searchInput.activeFocus ? 0.55 : (root.exp ? 0.30 : 0)
 
                     Behavior on opacity {
                         NumberAnimation { duration: 150 }
@@ -348,6 +358,7 @@ PanelWindow {
                     readonly property bool isRecent: !root.isSearching
                         && root.state.recentIds.indexOf(modelData.id) !== -1
                         && root.state.recentIds.indexOf(modelData.id) < 5
+                    property bool hovered: false
 
                     Rectangle {
                         anchors {
@@ -355,8 +366,12 @@ PanelWindow {
                             topMargin: 2
                             bottomMargin: 2
                         }
-                        radius: root.theme.radiusMd
-                        color: appRow.sel ? root.accentFill : "transparent"
+                        radius: root.theme.expressiveStyle ? 14 : root.theme.radiusMd
+                        color: appRow.sel
+                            ? root.accentFill
+                            : (appRow.hovered
+                                ? root.theme.colHover
+                                : (root.exp ? root.theme.colSoft : "transparent"))
 
                         Behavior on color {
                             ColorAnimation { duration: 100 }
@@ -374,9 +389,13 @@ PanelWindow {
                             Rectangle {
                                 width: 36
                                 height: 36
-                                radius: 9
+                                radius: root.exp ? 12 : 9
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: appRow.sel ? root.accentIcon : root.theme.colSoft
+                                color: appRow.sel
+                                    ? (root.exp
+                                        ? Qt.rgba(1, 1, 1, 0.34)
+                                        : root.accentIcon)
+                                    : (root.exp ? root.theme.colWell : root.theme.colSoft)
 
                                 Behavior on color {
                                     ColorAnimation { duration: 100 }
@@ -401,7 +420,11 @@ PanelWindow {
                                     font.family: root.theme.fontFamily
                                     font.pixelSize: 15
                                     font.bold: true
-                                    color: appRow.sel ? root.theme.colTeal : root.theme.colFg
+                                    color: appRow.sel
+                                        ? (root.theme.expressiveStyle
+                                            ? root.theme.onAccent
+                                            : root.theme.colTeal)
+                                        : root.theme.colFg
 
                                     Behavior on color {
                                         ColorAnimation { duration: 100 }
@@ -419,7 +442,11 @@ PanelWindow {
                                     font.family: root.theme.fontFamily
                                     font.pixelSize: root.theme.fsLg
                                     font.weight: appRow.sel ? Font.Medium : Font.Normal
-                                    color: appRow.sel ? root.theme.colFg : root.fgDim
+                                    color: appRow.sel
+                                        ? (root.theme.expressiveStyle
+                                            ? root.theme.onAccent
+                                            : root.theme.colFg)
+                                        : root.fgDim
 
                                     Behavior on color {
                                         ColorAnimation { duration: 100 }
@@ -434,15 +461,20 @@ PanelWindow {
                                         visible: appRow.isRecent
                                         width: recentLabel.width + 8
                                         height: 14
-                                        radius: 4
-                                        color: Qt.rgba(root.theme.colTeal.r, root.theme.colTeal.g, root.theme.colTeal.b, 0.20)
+                                        radius: root.exp ? height / 2 : 4
+                                        color: appRow.sel
+                                            ? Qt.rgba(1, 1, 1, 0.30)
+                                            : Qt.rgba(root.theme.accent.r, root.theme.accent.g,
+                                                root.theme.accent.b, 0.20)
                                         anchors.verticalCenter: parent.verticalCenter
 
                                         Text {
                                             id: recentLabel
                                             anchors.centerIn: parent
                                             text: "recent"
-                                            color: root.theme.colTeal
+                                            color: appRow.sel
+                                                ? root.theme.onAccent
+                                                : root.theme.accent
                                             font.family: root.theme.fontFamily
                                             font.pixelSize: 9
                                         }
@@ -451,7 +483,10 @@ PanelWindow {
                                     Text {
                                         visible: modelData.genericName !== ""
                                         text: modelData.genericName
-                                        color: root.theme.colMuted
+                                        color: appRow.sel && root.exp
+                                            ? root.theme.onAccent
+                                            : root.theme.colMuted
+                                        opacity: appRow.sel && root.exp ? 0.74 : 1
                                         font.family: root.theme.fontFamily
                                         font.pixelSize: root.theme.fsSm
                                         anchors.verticalCenter: parent.verticalCenter
@@ -462,6 +497,10 @@ PanelWindow {
 
                         MouseArea {
                             anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: appRow.hovered = true
+                            onExited: appRow.hovered = false
                             onClicked: root.launchEntry(modelData)
                             onWheel: function (wheel) {
                                 if (wheel.angleDelta.y < 0)
@@ -476,8 +515,75 @@ PanelWindow {
 
             Item {
                 width: 1
-                height: 4
+                height: root.exp ? 2 : 4
+            }
+
+            // Gợi ý phím kiểu keycap dưới đáy panel (chỉ style 2).
+            Item {
+                visible: root.exp
+                width: parent.width
+                height: root.exp ? 18 : 0
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Repeater {
+                        model: ["↑↓", "Enter", "Esc"]
+
+                        delegate: Rectangle {
+                            required property string modelData
+                            width: keyLabel.implicitWidth + 12
+                            height: 16
+                            radius: 8
+                            color: root.theme.colWell
+
+                            Text {
+                                id: keyLabel
+                                anchors.centerIn: parent
+                                text: modelData
+                                color: root.theme.colMuted
+                                font.family: root.theme.fontFamily
+                                font.pixelSize: 8
+                            }
+                        }
+                    }
+                }
             }
         }
+    }
+
+    // Launcher kiểu video (chỉ style "Giống video"): sheet tối dính đáy với lưới
+    // “Most used” + thẻ chi tiết app đang chọn.
+    ExpressiveLauncher {
+        id: expView
+
+        visible: root.exp
+        anchors.fill: parent
+        theme: root.theme
+        state: root.state
+        apps: root.filteredApps
+        selectedIndex: root.selectedIndex
+        query: root.searchQuery
+
+        onQueryEdited: function (text) {
+            if (root.searchQuery !== text)
+                root.searchQuery = text
+        }
+        onNavigate: function (delta) { root.navigate(delta) }
+        onLaunchRequested: {
+            if (root.filteredApps.length > 0)
+                root.launchEntry(root.filteredApps[Math.min(root.selectedIndex,
+                    root.filteredApps.length - 1)])
+        }
+        onLaunchAt: function (index) {
+            if (index >= 0 && index < root.filteredApps.length)
+                root.launchEntry(root.filteredApps[index])
+        }
+        onHoverIndex: function (index) {
+            if (index >= 0 && index < root.filteredApps.length)
+                root.selectedIndex = index
+        }
+        onCloseRequested: root.state.hide()
     }
 }

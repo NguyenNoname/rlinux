@@ -60,9 +60,13 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             anchors.leftMargin: -14
-            radius: 14
-            color: dockWin.theme.colBg
-            border.width: 2
+            radius: dockWin.theme.radiusDock
+            color: dockWin.theme.expressiveStyle
+                ? dockWin.theme.colSoft
+                : dockWin.theme.colBg
+            border.width: dockWin.theme.expressiveStyle
+                ? (dockWin.pinned ? 2 : 0)
+                : 2
             border.color: dockWin.pinned
                 ? dockWin.theme.colTeal
                 : (dockWin.expanded
@@ -74,9 +78,9 @@ PanelWindow {
         Rectangle {
             visible: !dockWin.expanded
             anchors.centerIn: parent
-            width: 3
-            height: 34
-            radius: 2
+            width: dockWin.theme.expressiveStyle ? 4 : 3
+            height: dockWin.theme.expressiveStyle ? 38 : 34
+            radius: dockWin.theme.expressiveStyle ? width / 2 : 2
             color: dockWin.theme.colTeal
             opacity: 0.75
         }

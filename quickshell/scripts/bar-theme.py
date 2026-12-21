@@ -261,6 +261,16 @@ def normalize_state(raw: dict | None) -> dict:
     palette = data.get("palette")
     accent_wallpaper = data.get("accentWallpaper")
 
+    bar_bg = data.get("barBg")
+    if bar_bg == "black":
+        bar_bg = "default"
+    if bar_bg not in ("default", "theme"):
+        bar_bg = "default"
+
+    style = data.get("style")
+    if style not in ("classic", "expressive"):
+        style = "classic"
+
     return {
         "schema": SCHEMA,
         "mode": mode,
@@ -275,6 +285,8 @@ def normalize_state(raw: dict | None) -> dict:
         "accentWallpaper": accent_wallpaper if isinstance(accent_wallpaper, str) else "",
         "customAccent": custom_accent,
         "recentAccents": recent,
+        "barBg": bar_bg,
+        "style": style,
     }
 
 
@@ -497,6 +509,24 @@ def cmd_set_mode(mode: str) -> None:
     write_state(state)
 
 
+def cmd_set_bar_bg(mode: str) -> None:
+    if mode == "black":
+        mode = "default"
+    if mode not in ("default", "theme"):
+        fail("bar background must be default or theme", 2)
+    state = read_state()
+    state["barBg"] = mode
+    write_state(state)
+
+
+def cmd_set_style(style: str) -> None:
+    if style not in ("classic", "expressive"):
+        fail("style must be classic or expressive", 2)
+    state = read_state()
+    state["style"] = style
+    write_state(state)
+
+
 def cmd_palette(image: str) -> None:
     wallpaper = Path(image).expanduser().resolve()
     if not wallpaper.is_file():
@@ -518,7 +548,7 @@ def main() -> None:
             "usage: bar-theme.py "
             "{init|extract|status|palette|set-theme|set-theme-accent|"
             "set-wallpaper-accent|set-custom-accent|set-mode|set-accent|"
-            "auto|custom-from-wallpaper} ...",
+            "set-bar-bg|set-style|auto|custom-from-wallpaper} ...",
             2,
         )
 
@@ -551,6 +581,14 @@ def main() -> None:
         cmd_set_mode(argument)
     elif command == "set-accent":
         cmd_set_accent(argument)
+    elif command == "set-bar-bg":
+        if not argument:
+            fail("set-bar-bg needs default or theme", 2)
+        cmd_set_bar_bg(argument)
+    elif command == "set-style":
+        if not argument:
+            fail("set-style needs classic or expressive", 2)
+        cmd_set_style(argument)
     elif command == "auto":
         cmd_auto()
     elif command == "custom-from-wallpaper":

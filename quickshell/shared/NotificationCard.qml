@@ -15,11 +15,13 @@ Rectangle {
         : (low ? theme.colMuted : theme.colTeal)
 
     width: parent.width
-    implicitHeight: content.implicitHeight + 18
-    radius: theme.radiusMd
+    implicitHeight: content.implicitHeight + (theme.expressiveStyle ? 22 : 18)
+    radius: theme.expressiveStyle ? theme.radiusCard : theme.radiusMd
     color: theme.colSoft
-    border.width: critical ? 1 : 0
-    border.color: theme.colRed
+    border.width: theme.expressiveStyle
+        ? (critical ? 2 : 0)
+        : (critical || theme.blackMode ? 1 : 0)
+    border.color: critical ? theme.colRed : theme.colBorder
 
     // Vạch màu báo mức ưu tiên
     Rectangle {
@@ -87,7 +89,7 @@ Rectangle {
             Rectangle {
                 width: 20
                 height: 20
-                radius: root.theme.radiusSm
+                radius: root.theme.expressiveStyle ? width / 2 : root.theme.radiusSm
                 color: dismissArea.containsMouse ? root.theme.colHover : "transparent"
                 anchors.top: parent.top
 
@@ -125,9 +127,11 @@ Rectangle {
 
                     width: actLabel.implicitWidth + 16
                     height: 22
-                    radius: root.theme.radiusSm
-                    color: actArea.containsMouse ? root.theme.colHover : root.theme.colBg
-                    border.width: 1
+                    radius: root.theme.expressiveStyle ? 11 : root.theme.radiusSm
+                    color: actArea.containsMouse
+                        ? root.theme.colHover
+                        : (root.theme.expressiveStyle ? root.theme.colWell : root.theme.colBg)
+                    border.width: root.theme.expressiveStyle ? 0 : 1
                     border.color: root.theme.colBorder
 
                     Text {

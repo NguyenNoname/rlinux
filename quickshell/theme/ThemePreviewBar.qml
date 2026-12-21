@@ -6,7 +6,7 @@ Item {
     required property var theme
 
     property bool compact: false
-    property color bgColor: theme.colBg
+    property color bgColor: theme.barBg
     property color softColor: theme.colSoft
     property color fgColor: theme.colFg
     property color mutedColor: theme.colMuted
@@ -14,7 +14,9 @@ Item {
     property color accentColor: theme.accent
 
     readonly property real unit: compact ? 0.58 : 1.0
-    readonly property int barRadius: compact ? 7 : 9
+    readonly property int barRadius: root.theme.expressiveStyle
+        ? (compact ? 8 : 16)
+        : (compact ? 7 : 9)
 
     implicitHeight: compact ? 24 : 38
     height: implicitHeight

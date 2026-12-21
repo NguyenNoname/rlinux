@@ -11,8 +11,13 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 6
-        color: archMouse.containsMouse ? root.theme.colHover : "transparent"
+        radius: root.theme.expressiveStyle ? 11 : 6
+        color: archMouse.containsMouse
+            ? (root.theme.expressiveStyle
+                ? Qt.rgba(root.theme.accent.r, root.theme.accent.g,
+                    root.theme.accent.b, 0.18)
+                : root.theme.colHover)
+            : "transparent"
         Behavior on color { ColorAnimation { duration: 130 } }
     }
 

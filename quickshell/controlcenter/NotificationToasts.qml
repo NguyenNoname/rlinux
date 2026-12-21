@@ -12,6 +12,12 @@ PanelWindow {
 
     anchors {
         top: true
+        right: toastLayer.theme.expressiveStyle
+    }
+
+    margins {
+        top: toastLayer.theme.expressiveStyle ? (toastLayer.theme.barH + 8) : 0
+        right: toastLayer.theme.expressiveStyle ? 12 : 0
     }
 
     // Ẩn toast khi Control Center đang mở: thông báo đã hiện trong panel.

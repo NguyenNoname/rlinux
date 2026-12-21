@@ -52,7 +52,9 @@ Text {
 
     text: root.cavaText
     color: root.cavaHasSignal ? root.theme.colTeal : root.theme.colMuted
-    font.family: root.theme.fontFamily
+    // Ký tự block sóng (▁▂▃…) phải dùng font monospace của Nerd Font; nếu để
+    // font UI (Roboto Flex) thì glyph bị rộng, tràn khỏi khung 84px đè lên bell.
+    font.family: "JetBrainsMono Nerd Font"
     font.pixelSize: 10
     font.weight: Font.Bold
     font.letterSpacing: 0

@@ -1,7 +1,6 @@
 import Quickshell.Io
 import Quickshell.Services.UPower
 import QtQuick
-import QtQuick.Shapes
 
 Column {
     id: stats
@@ -18,8 +17,6 @@ Column {
     property string profileName: "balanced"
     property real prevCpuTotal: 0
     property real prevCpuIdle: 0
-    property var cpuHist: []
-    property var ramHist: []
 
     readonly property var bat: UPower.displayDevice
     readonly property bool hasBattery: bat !== null && bat !== undefined
@@ -40,15 +37,27 @@ Column {
     readonly property bool trayMenuOpen: trayModule.anyMenuOpen
     readonly property color accent: theme.colTeal
 
-    width: 224
-    spacing: 12
+    readonly property color tempColor: tempC >= 75
+        ? theme.colRed
+        : (tempC >= 60 ? theme.colOrange : theme.colAmber)
+    readonly property string tempState: tempC >= 75
+        ? "hot"
+        : (tempC >= 60 ? "warm" : "cool")
 
-    function pushHist(arr, val) {
-        var next = arr ? arr.slice() : []
-        next.push(val)
-        if (next.length > 24) next.shift()
-        return next
-    }
+    readonly property color batteryColor: !hasBattery
+        ? theme.colTeal
+        : (charging
+            ? theme.colBlue
+            : (batteryPct <= 15 ? theme.colRed : theme.colSage))
+    readonly property string batteryStatus: !hasBattery
+        ? "AC Power"
+        : (charging ? "Charging" : (fullyCharged ? "Full" : "Discharging"))
+    readonly property string profileLabel: profileName === "power-saver"
+        ? "Eco"
+        : (profileName === "performance" ? "Max" : "Balanced")
+
+    width: 216
+    spacing: 10
 
     function setProfile(p) {
         if (profileName === p)
@@ -85,7 +94,6 @@ Column {
                             var dt = tot - stats.prevCpuTotal
                             var di = idle - stats.prevCpuIdle
                             stats.cpuPct = Math.max(0, Math.min(100, Math.round((1 - di / dt) * 100)))
-                            stats.cpuHist = stats.pushHist(stats.cpuHist, stats.cpuPct)
                         }
                         stats.prevCpuTotal = tot
                         stats.prevCpuIdle = idle
@@ -93,7 +101,6 @@ Column {
                     stats.cpuFreq = p[1] || ""
                     stats.ramPct = Math.max(0, Math.min(100, parseInt(p[2]) || 0))
                     stats.ramDetail = p[3] || ""
-                    stats.ramHist = stats.pushHist(stats.ramHist, stats.ramPct)
                     stats.tempC = parseInt(p[4]) || 0
                     if (p[5] && p[5].length > 0)
                         stats.profileName = p[5]
@@ -119,436 +126,338 @@ Column {
         width: parent.width
         height: 16
 
-        Text {
+        Row {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: "SYSTEM"
-            color: stats.theme.colMuted
-            font.family: stats.theme.fontFamily
-            font.pixelSize: stats.theme.fsSm
-            font.bold: true
-            font.letterSpacing: 2
+            spacing: 7
+
+            Rectangle {
+                width: 6
+                height: 6
+                radius: 3
+                color: stats.accent
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "SYSTEM"
+                color: stats.theme.colMuted
+                font.family: stats.theme.fontFamily
+                font.pixelSize: 9
+                font.bold: true
+                font.letterSpacing: 2
+            }
         }
 
-        Rectangle {
+        Text {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            width: 7
-            height: 7
-            radius: 3.5
-            color: stats.accent
+            text: "LIVE"
+            color: stats.theme.colMuted
+            opacity: 0.55
+            font.family: stats.theme.fontFamily
+            font.pixelSize: 8
+            font.bold: true
+            font.letterSpacing: 1.5
         }
     }
 
-    // ── CPU / RAM + TEMP ───────────────────────────────────────────────────
-    Row {
+    // ── CPU / RAM / TEMP ───────────────────────────────────────────────────
+    Column {
         width: parent.width
-        spacing: 12
+        spacing: 8
 
-        Column {
-            width: 170
-            spacing: 12
-
-            Repeater {
-                model: [
-                    { label: "CPU", sub: stats.cpuFreq, pct: stats.cpuPct, col: stats.theme.colBlue, hist: stats.cpuHist },
-                    { label: "RAM", sub: stats.ramDetail, pct: stats.ramPct, col: stats.theme.colPurple, hist: stats.ramHist }
-                ]
-
-                delegate: Item {
-                    id: metric
-                    required property var modelData
-
-                    property real animPct: modelData.pct
-
-                    width: 170
-                    height: 124
-
-                    Behavior on animPct {
-                        NumberAnimation {
-                            duration: 700
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-
-                    Canvas {
-                        id: ringCanvas
-                        anchors.centerIn: parent
-                        width: 124
-                        height: 124
-
-                        property real pct: Math.min(100, Math.max(0, metric.animPct))
-                        property var hist: metric.modelData.hist
-                        onPctChanged: requestPaint()
-                        onHistChanged: requestPaint()
-                        Component.onCompleted: requestPaint()
-
-                        onPaint: {
-                            var ctx = getContext("2d")
-                            ctx.clearRect(0, 0, width, height)
-
-                            var cx = width / 2
-                            var cy = height / 2
-                            var ringCol = metric.modelData.col
-                            var baseR = 50
-                            var amp = 3.8
-                            var waves = 16
-                            var start = -Math.PI / 2
-                            var full = Math.PI * 2
-                            var usedSpan = full * (pct / 100)
-                            var split = start + usedSpan
-
-                            // 0. Mini sparkline nền mờ bên trong vòng tròn
-                            if (hist && hist.length > 1) {
-                                var gx0 = cx - 26
-                                var gw = 52
-                                var gy0 = cy + 22
-                                var gh = 14
-                                ctx.beginPath()
-                                for (var h = 0; h < hist.length; h++) {
-                                    var hx = gx0 + (gw * h / (hist.length - 1))
-                                    var hy = gy0 - (gh * Math.min(100, Math.max(0, hist[h])) / 100)
-                                    if (h === 0) ctx.moveTo(hx, hy)
-                                    else ctx.lineTo(hx, hy)
-                                }
-                                ctx.lineWidth = 1.5
-                                ctx.strokeStyle = Qt.rgba(ringCol.r, ringCol.g, ringCol.b, 0.35)
-                                ctx.stroke()
-                            }
-
-                            // 1. Phần chưa sử dụng: vòng tròn phẳng
-                            if (pct < 99.5) {
-                                ctx.beginPath()
-                                ctx.lineWidth = 3.5
-                                ctx.lineCap = "round"
-                                ctx.strokeStyle = stats.theme.colBorder
-                                ctx.arc(cx, cy, baseR, split, start + full, false)
-                                ctx.stroke()
-                            }
-
-                            // 2. Phần đang sử dụng: đường tròn ngoằn ngoèo
-                            if (pct > 0.5) {
-                                ctx.beginPath()
-                                ctx.lineWidth = 4
-                                ctx.lineCap = "round"
-                                ctx.lineJoin = "round"
-                                ctx.strokeStyle = ringCol
-                                var steps = Math.max(24, Math.round(usedSpan * 40))
-                                for (var i = 0; i <= steps; i++) {
-                                    var a = start + (usedSpan * i / steps)
-                                    var fade = Math.min(1, (a - start) / 0.12, (split - a) / 0.12)
-                                    if (pct > 99.5) fade = 1
-                                    var r = baseR + amp * Math.max(0, fade) * Math.sin(waves * (a - start))
-                                    var px = cx + r * Math.cos(a)
-                                    var py = cy + r * Math.sin(a)
-                                    if (i === 0) ctx.moveTo(px, py)
-                                    else ctx.lineTo(px, py)
-                                }
-                                ctx.stroke()
-                            }
-                        }
-                    }
-
-                    Column {
-                        anchors.centerIn: parent
-                        anchors.verticalCenterOffset: -4
-                        spacing: 1
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: metric.modelData.pct + "%"
-                            color: stats.theme.colFg
-                            font.family: stats.theme.fontFamily
-                            font.pixelSize: 18
-                            font.bold: true
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: metric.modelData.label
-                            color: metric.modelData.col
-                            font.family: stats.theme.fontFamily
-                            font.pixelSize: stats.theme.fsXs
-                            font.bold: true
-                            font.letterSpacing: 1.4
-                        }
-
-                        Text {
-                            visible: (metric.modelData.sub || "") !== ""
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: metric.modelData.sub || ""
-                            color: stats.theme.colMuted
-                            font.family: stats.theme.fontFamily
-                            font.pixelSize: 9
-                        }
-                    }
-                }
-            }
+        StatCard {
+            width: parent.width
+            theme: stats.theme
+            icon: "󰻠"
+            label: "CPU"
+            value: stats.cpuPct + "%"
+            detail: stats.cpuFreq !== "" ? ("avg " + stats.cpuFreq) : "—"
+            pct: stats.cpuPct
+            accent: stats.theme.colBlue
         }
 
-        // Cột nhiệt độ
-        Rectangle {
-            id: tempCol
+        StatCard {
+            width: parent.width
+            theme: stats.theme
+            icon: "󰍛"
+            label: "RAM"
+            value: stats.ramPct + "%"
+            detail: stats.ramDetail !== "" ? stats.ramDetail : "—"
+            pct: stats.ramPct
+            accent: stats.theme.colPurple
+        }
 
-            readonly property color tempColor: stats.tempC >= 75
-                ? stats.theme.colRed
-                : (stats.tempC >= 60 ? stats.theme.colOrange : stats.theme.colAmber)
-
-            width: 42
-            height: 260
-            radius: 14
-            color: stats.theme.colSoft
-            border.width: 1
-            border.color: stats.theme.colBorder
-
-            Item {
-                anchors.fill: parent
-                anchors.margins: 3
-                clip: true
-
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    height: Math.max(8, parent.height * Math.min(100, Math.max(0, stats.tempC)) / 100)
-                    radius: 11
-                    color: Qt.rgba(tempCol.tempColor.r, tempCol.tempColor.g, tempCol.tempColor.b, 0.35)
-
-                    Rectangle {
-                        anchors.top: parent.top
-                        width: parent.width
-                        height: 2
-                        radius: 1
-                        color: tempCol.tempColor
-                    }
-
-                    Behavior on height {
-                        NumberAnimation {
-                            duration: 600
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-                }
-            }
-
-            Text {
-                anchors.top: parent.top
-                anchors.topMargin: 8
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: stats.tempC + "°"
-                color: tempCol.tempColor
-                font.family: stats.theme.fontFamily
-                font.pixelSize: stats.theme.fsSm
-                font.bold: true
-            }
-
-            Text {
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: 14
-                text: "T\nE\nM\nP"
-                horizontalAlignment: Text.AlignHCenter
-                lineHeight: 13
-                lineHeightMode: Text.FixedHeight
-                color: stats.theme.colFg
-                opacity: 0.72
-                font.family: stats.theme.fontFamily
-                font.pixelSize: 11
-                font.bold: true
-            }
+        StatCard {
+            width: parent.width
+            theme: stats.theme
+            icon: "󰔏"
+            label: "TEMP"
+            value: stats.tempC + "°C"
+            detail: stats.tempState
+            pct: Math.min(100, Math.max(0, stats.tempC))
+            accent: stats.tempColor
         }
     }
 
     // ── Power profile ──────────────────────────────────────────────────────
     Rectangle {
         width: parent.width
-        height: 36
-        radius: 12
+        height: 58
+        radius: stats.theme.radiusCard
         color: stats.theme.colSoft
-        border.width: 1
+        border.width: stats.theme.expressiveStyle ? 0 : 1
         border.color: stats.theme.colBorder
 
-        Row {
+        Column {
             anchors.fill: parent
-            anchors.margins: 4
-            spacing: 4
+            anchors.margins: 8
+            spacing: 5
 
-            Repeater {
-                model: [
-                    { key: "power-saver", label: "ECO", col: stats.theme.colSage },
-                    { key: "balanced", label: "BAL", col: stats.theme.colBlue },
-                    { key: "performance", label: "MAX", col: stats.theme.colAmber }
-                ]
+            Item {
+                width: parent.width
+                height: 11
 
-                delegate: Rectangle {
-                    required property var modelData
-                    readonly property bool isSel: stats.profileName === modelData.key
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "POWER"
+                    color: stats.theme.colMuted
+                    font.family: stats.theme.fontFamily
+                    font.pixelSize: 9
+                    font.bold: true
+                    font.letterSpacing: 1.2
+                }
 
-                    width: (parent.width - 8) / 3
-                    height: parent.height
-                    radius: 9
-                    color: isSel
-                        ? Qt.rgba(modelData.col.r, modelData.col.g, modelData.col.b, 0.18)
-                        : (segMouse.containsMouse ? stats.theme.colHover : "transparent")
-                    border.width: 1
-                    border.color: isSel ? modelData.col : stats.theme.colBorder
+                Text {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: stats.profileLabel.toUpperCase()
+                    color: stats.theme.colTeal
+                    font.family: stats.theme.fontFamily
+                    font.pixelSize: 8
+                    font.bold: true
+                    font.letterSpacing: 0.8
+                }
+            }
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        color: isSel ? modelData.col : stats.theme.colMuted
-                        font.family: stats.theme.fontFamily
-                        font.pixelSize: stats.theme.fsSm
-                        font.bold: isSel
-                        font.letterSpacing: 0.8
-                    }
+            // Expressive: segmented nằm trên well tối, mục chọn là pill pale-blue
+            // giống control phân đoạn trong video. Classic giữ 3 nút màu như cũ.
+            Rectangle {
+                width: parent.width
+                height: stats.theme.expressiveStyle ? 26 : 24
+                radius: stats.theme.expressiveStyle ? height / 2 : 0
+                color: stats.theme.expressiveStyle ? stats.theme.colWell : "transparent"
 
-                    MouseArea {
-                        id: segMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: stats.setProfile(modelData.key)
+                Row {
+                    anchors.fill: parent
+                    anchors.margins: stats.theme.expressiveStyle ? 2 : 0
+                    spacing: stats.theme.expressiveStyle ? 2 : 5
+
+                    Repeater {
+                        model: [
+                            { key: "power-saver", label: "ECO", col: stats.theme.colSage },
+                            { key: "balanced", label: "BAL", col: stats.theme.colBlue },
+                            { key: "performance", label: "MAX", col: stats.theme.colAmber }
+                        ]
+
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool isSel: stats.profileName === modelData.key
+                            readonly property bool exp: stats.theme.expressiveStyle
+
+                            width: (parent.width - (exp ? 4 : 10)) / 3
+                            height: parent.height
+                            radius: exp ? height / 2 : 7
+                            color: isSel
+                                ? (exp
+                                    ? stats.theme.colAccentSoft
+                                    : Qt.rgba(modelData.col.r, modelData.col.g,
+                                        modelData.col.b, 0.16))
+                                : (exp
+                                    ? (segMouse.containsMouse ? stats.theme.colHover : "transparent")
+                                    : (segMouse.containsMouse ? stats.theme.colHover : "transparent"))
+                            border.width: exp ? 0 : 1
+                            border.color: isSel ? modelData.col : "transparent"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData.label
+                                color: isSel
+                                    ? (exp
+                                        ? stats.theme.onAccentSoft
+                                        : modelData.col)
+                                    : stats.theme.colMuted
+                                font.family: stats.theme.fontFamily
+                                font.pixelSize: 9
+                                font.bold: true
+                                font.letterSpacing: 0.8
+                            }
+
+                            MouseArea {
+                                id: segMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: stats.setProfile(modelData.key)
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
+    // ── Battery ────────────────────────────────────────────────────────────
+    // Expressive: hero card gradient xanh kiểu thẻ Battery trong video
+    // (số % lớn bên trái, chip icon tròn bên phải, thanh mảnh phía dưới).
     Rectangle {
         width: parent.width
-        height: 1
-        color: stats.theme.colBorder
-    }
-
-    // ── Status: battery + system tray ─────────────────────────────────────
-    Column {
-        width: parent.width
-        spacing: 8
-
-        Item {
-            width: parent.width
-            height: 72
-
-            readonly property color batColor: !stats.hasBattery
-                ? stats.theme.colTeal
-                : (stats.charging
-                    ? stats.theme.colBlue
-                    : (stats.batteryPct <= 15 ? stats.theme.colRed : stats.theme.colSage))
-
-            Column {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 3
-
-                Text {
-                    text: "STATUS"
-                    color: stats.theme.colMuted
-                    font.family: stats.theme.fontFamily
-                    font.pixelSize: stats.theme.fsSm
-                    font.bold: true
-                    font.letterSpacing: 2
-                }
-
-                Text {
-                    text: !stats.hasBattery
-                        ? "AC Power"
-                        : (stats.charging ? "Charging" : (stats.fullyCharged ? "Full" : "Discharging"))
-                    color: parent.parent.batColor
-                    font.family: stats.theme.fontFamily
-                    font.pixelSize: stats.theme.fsXs
-                    font.bold: true
-                }
-
-                Text {
-                    text: trayModule.count + " tray"
-                    color: stats.theme.colMuted
-                    font.family: stats.theme.fontFamily
-                    font.pixelSize: stats.theme.fsXs
-                }
+        height: stats.theme.expressiveStyle ? 78 : 50
+        radius: stats.theme.radiusCard
+        color: stats.theme.colSoft
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop {
+                position: 0.0
+                color: stats.theme.expressiveStyle
+                    ? stats.theme.mixColor(stats.theme.colSoft, stats.batteryColor, 0.62)
+                    : stats.theme.colSoft
             }
+            GradientStop {
+                position: 1.0
+                color: stats.theme.expressiveStyle
+                    ? stats.theme.mixColor(stats.theme.colWell, stats.batteryColor, 0.34)
+                    : stats.theme.colSoft
+            }
+        }
+        border.width: stats.theme.expressiveStyle ? 0 : 1
+        border.color: stats.theme.colBorder
+
+        Column {
+            anchors.fill: parent
+            anchors.margins: stats.theme.expressiveStyle ? 12 : 10
+            spacing: stats.theme.expressiveStyle ? 7 : 6
 
             Item {
-                id: batteryGauge
-                property color batCol: parent.batColor
-                property real animBat: stats.batteryPct
+                width: parent.width
+                height: stats.theme.expressiveStyle ? 40 : 16
 
-                Behavior on animBat {
-                    NumberAnimation { duration: 600; easing.type: Easing.OutCubic }
+                // Bố cục hero của style 2.
+                Text {
+                    visible: stats.theme.expressiveStyle
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    text: stats.batteryStatus
+                    color: stats.theme.colFg
+                    opacity: 0.84
+                    font.family: stats.theme.fontFamily
+                    font.pixelSize: 9
+                    font.bold: true
                 }
 
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: 72
-                height: 72
-
-                Shape {
-                    anchors.centerIn: parent
-                    width: 72
-                    height: 72
-
-                    ShapePath {
-                        strokeWidth: 7
-                        strokeColor: stats.theme.colBorder
-                        fillColor: "transparent"
-                        capStyle: ShapePath.RoundCap
-
-                        PathAngleArc {
-                            centerX: 36
-                            centerY: 36
-                            radiusX: 30
-                            radiusY: 30
-                            startAngle: 135
-                            sweepAngle: 270
-                        }
-                    }
-
-                    ShapePath {
-                        strokeWidth: 7
-                        strokeColor: stats.hasBattery && batteryGauge.animBat > 0.5
-                            ? batteryGauge.batCol
-                            : "transparent"
-                        fillColor: "transparent"
-                        capStyle: ShapePath.RoundCap
-
-                        PathAngleArc {
-                            centerX: 36
-                            centerY: 36
-                            radiusX: 30
-                            radiusY: 30
-                            startAngle: 135
-                            sweepAngle: 270 * Math.min(100, Math.max(0, batteryGauge.animBat)) / 100
-                        }
-                    }
+                Text {
+                    visible: stats.theme.expressiveStyle
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    text: stats.hasBattery ? stats.batteryPct + "%" : "AC"
+                    color: stats.theme.colFg
+                    font.family: stats.theme.fontFamily
+                    font.pixelSize: 23
+                    font.bold: true
                 }
 
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 0
+                Rectangle {
+                    visible: stats.theme.expressiveStyle
+                    width: 36
+                    height: 36
+                    radius: 18
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Qt.rgba(1, 1, 1, 0.20)
 
                     Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.centerIn: parent
                         text: stats.batteryIcon
-                        color: batteryGauge.batCol
+                        color: stats.theme.colFg
+                        font.family: stats.theme.fontFamily
+                        font.pixelSize: 17
+                    }
+                }
+
+                // Bố cục gốc của style 1.
+                Row {
+                    visible: !stats.theme.expressiveStyle
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: stats.batteryIcon
+                        color: stats.batteryColor
                         font.family: stats.theme.fontFamily
                         font.pixelSize: 13
                     }
 
                     Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: stats.hasBattery ? stats.batteryPct + "%" : "AC"
-                        color: stats.theme.colFg
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: stats.batteryStatus
+                        color: stats.batteryColor
                         font.family: stats.theme.fontFamily
-                        font.pixelSize: stats.theme.fsLg
+                        font.pixelSize: 9
                         font.bold: true
+                    }
+                }
+
+                Text {
+                    visible: !stats.theme.expressiveStyle
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: stats.hasBattery ? stats.batteryPct + "%" : "AC"
+                    color: stats.theme.colFg
+                    font.family: stats.theme.fontFamily
+                    font.pixelSize: stats.theme.fsMd
+                    font.bold: true
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: stats.theme.expressiveStyle ? 7 : 5
+                radius: height / 2
+                color: stats.theme.expressiveStyle
+                    ? Qt.rgba(1, 1, 1, 0.22)
+                    : stats.theme.colBg
+
+                Rectangle {
+                    width: parent.width * (stats.hasBattery
+                        ? Math.max(0, Math.min(100, stats.batteryPct)) / 100
+                        : 1)
+                    height: parent.height
+                    radius: height / 2
+                    color: stats.theme.expressiveStyle
+                        ? stats.theme.colFg
+                        : stats.batteryColor
+
+                    Behavior on width {
+                        NumberAnimation {
+                            duration: 450
+                            easing.type: Easing.OutCubic
+                        }
                     }
                 }
             }
         }
+    }
 
-        SystemTrayModule {
-            id: trayModule
-            anchors.horizontalCenter: parent.horizontalCenter
-            theme: stats.theme
-            anchorWindow: stats.anchorWindow
-        }
+    // ── App tray ───────────────────────────────────────────────────────────
+    SystemTrayModule {
+        id: trayModule
+        width: parent.width
+        theme: stats.theme
+        anchorWindow: stats.anchorWindow
     }
 }

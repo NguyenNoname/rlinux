@@ -8,6 +8,8 @@ PanelWindow {
 
     required property var theme
     property var controlCenter: null
+    property var wallpaperPicker: null
+    property var settingsMenu: null
 
     property bool isOpen: false
     property string tab: "themes"
@@ -20,6 +22,10 @@ PanelWindow {
     property bool syncPickerOnExit: false
 
     readonly property string scriptPath: Quickshell.shellDir + "/scripts/bar-theme.py"
+
+    // Panel cố định kích thước để nội dung đổi tab / đổi màu không làm menu giật.
+    readonly property int panelW: Math.min(470, (screen ? screen.width : 1920) - 48)
+    readonly property int panelH: Math.max(430, Math.min(700, (screen ? screen.height : 1080) - theme.barH - 56))
     readonly property var flavorIds: [
         "catppuccin-latte",
         "catppuccin-frappe",
@@ -169,10 +175,13 @@ PanelWindow {
     function open() {
         if (controlCenter)
             controlCenter.close()
+        if (settingsMenu)
+            settingsMenu.close()
         errorText = ""
         hexDraft = ""
         customDraft = root.theme.customAccent
         tab = tabForMode()
+        contentFlick.contentY = 0
         isOpen = true
         Qt.callLater(function() { keyCatcher.forceActiveFocus() })
     }
@@ -194,6 +203,7 @@ PanelWindow {
         tab = key
         errorText = ""
         hexDraft = ""
+        contentFlick.contentY = 0
         if (key === "custom") {
             customDraft = root.theme.customAccent
             hsvPicker.loadHex(root.theme.customAccent)
@@ -273,6 +283,18 @@ PanelWindow {
         runCtl(["auto"])
     }
 
+    function openSettings() {
+        close()
+        if (settingsMenu)
+            settingsMenu.open()
+    }
+
+    function openWallpaperPicker() {
+        close()
+        if (wallpaperPicker)
+            wallpaperPicker.open()
+    }
+
     function customFromWallpaper() {
         if (busy)
             return
@@ -327,10 +349,6 @@ PanelWindow {
         function toggle(): void { root.toggle() }
         function open(): void { root.open() }
         function close(): void { root.close() }
-        function setLanguage(code: string): void { root.theme.setLanguage(code) }
-        function toggleLanguage(): void {
-            root.theme.setLanguage(root.theme.language === "vi" ? "en" : "vi")
-        }
     }
 
     Process {
@@ -435,7 +453,7 @@ PanelWindow {
     Item {
         id: reveal
 
-        width: 440
+        width: root.panelW
         height: root.isOpen ? card.height : 0
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.theme.barH + 8
@@ -455,11 +473,12 @@ PanelWindow {
             id: card
 
             width: parent.width
-            height: content.implicitHeight + 32
+            height: root.panelH
             radius: root.theme.radiusLg
             color: root.theme.colBg
-            border.width: 1
+            border.width: root.theme.expressiveStyle ? 0 : 1
             border.color: root.theme.colBorder
+            clip: true
             y: root.isOpen ? 0 : 12
 
             Behavior on y {
@@ -474,99 +493,101 @@ PanelWindow {
             }
 
             Column {
-                id: content
-                x: 16
-                y: 16
-                width: parent.width - 32
-                spacing: 12
+                id: layout
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 10
 
                 // ── Header ────────────────────────────────────────────────
                 Item {
+                    id: headerRow
                     width: parent.width
-                    height: 34
+                    height: 40
 
-                    Column {
+                    Row {
+                        anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
+                        spacing: 9
 
-                        Text {
-                            text: root.theme.tr("barTheme")
-                            color: root.theme.colFg
-                            font.family: root.theme.fontFamily
-                            font.pixelSize: root.theme.fsLg
-                            font.bold: true
+                        Rectangle {
+                            width: root.theme.expressiveStyle ? 36 : 32
+                            height: root.theme.expressiveStyle ? 36 : 32
+                            radius: root.theme.expressiveStyle ? width / 2 : 9
+                            color: root.theme.expressiveStyle
+                                ? root.theme.accent
+                                : Qt.rgba(root.theme.accent.r, root.theme.accent.g,
+                                    root.theme.accent.b, 0.14)
+                            border.width: root.theme.expressiveStyle ? 0 : 1
+                            border.color: Qt.rgba(root.theme.accent.r, root.theme.accent.g,
+                                root.theme.accent.b, 0.40)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰏘"
+                                color: root.theme.expressiveStyle
+                                    ? root.theme.onAccent
+                                    : root.theme.accent
+                                font.family: root.theme.fontFamily
+                                font.pixelSize: 15
+                            }
                         }
 
-                        Text {
-                            width: 286
-                            elide: Text.ElideRight
-                            text: root.summary
-                            color: root.theme.colMuted
-                            font.family: root.theme.fontFamily
-                            font.pixelSize: root.theme.fsXs
-                        }
-                    }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
 
-                    // Chuyển ngôn ngữ VI / EN, dùng chung với Control Center.
-                    Rectangle {
-                        width: 62
-                        height: 26
-                        radius: 7
-                        anchors.right: parent.right
-                        anchors.rightMargin: 34
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: root.theme.colSoft
-                        border.width: 1
-                        border.color: root.theme.colBorder
+                            Text {
+                                text: root.theme.tr("barTheme")
+                                color: root.theme.colFg
+                                font.family: root.theme.fontFamily
+                                font.pixelSize: root.theme.fsLg
+                                font.bold: true
+                            }
 
-                        Row {
-                            anchors.fill: parent
-                            anchors.margins: 2
-                            spacing: 2
-
-                            Repeater {
-                                model: ["vi", "en"]
-
-                                delegate: Rectangle {
-                                    required property string modelData
-                                    readonly property string code: modelData
-                                    readonly property bool active:
-                                        root.theme.language === code
-
-                                    width: (parent.width - 2) / 2
-                                    height: parent.height
-                                    radius: 5
-                                    color: active
-                                        ? Qt.rgba(root.theme.accent.r, root.theme.accent.g,
-                                            root.theme.accent.b, 0.30)
-                                        : "transparent"
-                                    border.width: active ? 1 : 0
-                                    border.color: Qt.rgba(root.theme.accent.r, root.theme.accent.g,
-                                        root.theme.accent.b, 0.7)
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: code.toUpperCase()
-                                        color: active ? root.theme.colFg : root.theme.colMuted
-                                        font.family: root.theme.fontFamily
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.theme.setLanguage(code)
-                                    }
-                                }
+                            Text {
+                                width: 248
+                                elide: Text.ElideRight
+                                text: root.summary
+                                color: root.theme.colMuted
+                                font.family: root.theme.fontFamily
+                                font.pixelSize: root.theme.fsXs
                             }
                         }
                     }
 
+                    // Nút mở menu Cài đặt riêng (style, nền bar, ngôn ngữ, nguồn).
                     Rectangle {
-                        width: 26
-                        height: 26
-                        radius: 7
+                        width: root.theme.expressiveStyle ? 28 : 26
+                        height: root.theme.expressiveStyle ? 28 : 26
+                        radius: root.theme.expressiveStyle ? width / 2 : 7
+                        anchors.right: parent.right
+                        anchors.rightMargin: 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: settingsArea.containsMouse ? root.theme.colHover : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒓"
+                            color: settingsArea.containsMouse
+                                ? root.theme.colFg
+                                : root.theme.colMuted
+                            font.family: root.theme.fontFamily
+                            font.pixelSize: 13
+                        }
+
+                        MouseArea {
+                            id: settingsArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.openSettings()
+                        }
+                    }
+
+                    Rectangle {
+                        width: root.theme.expressiveStyle ? 28 : 26
+                        height: root.theme.expressiveStyle ? 28 : 26
+                        radius: root.theme.expressiveStyle ? width / 2 : 7
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         color: closeArea.containsMouse ? root.theme.colHover : "transparent"
@@ -591,14 +612,17 @@ PanelWindow {
 
                 // ── Tabs ──────────────────────────────────────────────────
                 Rectangle {
+                    id: tabsBar
                     width: parent.width
-                    height: 34
-                    radius: 9
-                    color: root.theme.colSoft
+                    height: root.theme.expressiveStyle ? 42 : 36
+                    radius: root.theme.expressiveStyle ? height / 2 : 10
+                    color: root.theme.expressiveStyle ? root.theme.colWell : root.theme.colSoft
+                    border.width: root.theme.expressiveStyle ? 0 : 1
+                    border.color: root.theme.colBorder
 
                     Row {
                         anchors.fill: parent
-                        anchors.margins: 3
+                        anchors.margins: root.theme.expressiveStyle ? 4 : 3
                         spacing: 3
 
                         Repeater {
@@ -612,18 +636,29 @@ PanelWindow {
 
                                 width: (parent.width - 6) / 3
                                 height: parent.height
-                                radius: 7
-                                color: active ? root.theme.colHover : "transparent"
-                                border.width: active ? 1 : 0
-                                border.color: Qt.rgba(root.theme.accent.r, root.theme.accent.g,
-                                    root.theme.accent.b, 0.45)
+                                radius: root.theme.expressiveStyle ? height / 2 : 7
+                                color: active
+                                    ? (root.theme.expressiveStyle
+                                        ? root.theme.colAccentSoft
+                                        : Qt.rgba(root.theme.accent.r, root.theme.accent.g,
+                                            root.theme.accent.b, 0.16))
+                                    : "transparent"
+                                border.width: active && !root.theme.expressiveStyle ? 1 : 0
+                                border.color: active
+                                    ? Qt.rgba(root.theme.accent.r, root.theme.accent.g,
+                                        root.theme.accent.b, 0.55)
+                                    : "transparent"
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.tabLabels[index]
-                                    color: active ? root.theme.colFg : root.theme.colMuted
+                                    color: active
+                                        ? (root.theme.expressiveStyle
+                                            ? root.theme.onAccentSoft
+                                            : root.theme.colFg)
+                                        : root.theme.colMuted
                                     font.family: root.theme.fontFamily
                                     font.pixelSize: root.theme.fsSm
                                     font.bold: active
@@ -639,37 +674,75 @@ PanelWindow {
                     }
                 }
 
-                Text {
-                    visible: root.busy
+                // ── Status: luôn giữ đúng 16px để không đẩy layout ────────
+                Item {
+                    id: statusRow
                     width: parent.width
-                    text: root.theme.tr("working")
-                    color: root.theme.colMuted
-                    font.family: root.theme.fontFamily
-                    font.pixelSize: root.theme.fsXs
+                    height: 16
+
+                    Row {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
+                        visible: root.busy
+
+                        Rectangle {
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: root.theme.accent
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.theme.tr("working")
+                            color: root.theme.colMuted
+                            font.family: root.theme.fontFamily
+                            font.pixelSize: root.theme.fsXs
+                        }
+                    }
+
+                    Text {
+                        visible: !root.busy && root.errorText !== ""
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideRight
+                        text: root.errorText
+                        color: root.theme.colRed
+                        font.family: root.theme.fontFamily
+                        font.pixelSize: root.theme.fsXs
+                    }
                 }
 
-                Text {
-                    visible: !root.busy && root.errorText !== ""
+                // ── Nội dung cuộn, panel cố định chiều cao ────────────────
+                Item {
+                    id: viewport
                     width: parent.width
-                    text: root.errorText
-                    color: root.theme.colRed
-                    font.family: root.theme.fontFamily
-                    font.pixelSize: root.theme.fsXs
-                    wrapMode: Text.WordWrap
-                }
+                    height: layout.height - headerRow.height - tabsBar.height
+                        - statusRow.height - separator.height - footerRow.height
+                        - layout.spacing * 5
+                    clip: true
+
+                    Flickable {
+                        id: contentFlick
+                        anchors.fill: parent
+                        contentWidth: width
+                        contentHeight: tabColumn.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        Column {
+                            id: tabColumn
+                            width: contentFlick.width
+                            spacing: 10
 
                 // ── Themes ────────────────────────────────────────────────
                 Item {
                     width: parent.width
                     visible: root.tab === "themes"
                     height: visible ? themesColumn.implicitHeight : 0
-
-                    Behavior on height {
-                        NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.OutQuint
-                        }
-                    }
 
                     Column {
                         id: themesColumn
@@ -693,8 +766,12 @@ PanelWindow {
                             width: parent.width
                             height: 72
                             radius: root.theme.radiusMd
-                            color: selected ? root.theme.colHover : root.theme.colSoft
-                            border.width: 1
+                            color: selected
+                                ? (root.theme.expressiveStyle
+                                    ? root.theme.mixColor(root.theme.colSoft, root.theme.accent, 0.18)
+                                    : root.theme.colHover)
+                                : root.theme.colSoft
+                            border.width: root.theme.expressiveStyle ? (selected ? 2 : 0) : 1
                             border.color: selected ? root.theme.accent : root.theme.colBorder
 
                             Behavior on color { ColorAnimation { duration: 130 } }
@@ -772,7 +849,9 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         visible: gruvboxCard.selected
                                         text: "✓"
-                                        color: root.theme.colBg
+                                        color: root.theme.expressiveStyle
+                                            ? root.theme.onAccent
+                                            : root.theme.colBg
                                         font.family: root.theme.fontFamily
                                         font.pixelSize: 11
                                         font.bold: true
@@ -819,10 +898,15 @@ PanelWindow {
                                     width: (parent.width - 8) / 2
                                     height: 88
                                     radius: root.theme.radiusMd
-                                    color: selected ? Qt.rgba(remembered.r, remembered.g, remembered.b, 0.12)
+                                    color: selected
+                                        ? (root.theme.expressiveStyle
+                                            ? root.theme.mixColor(root.theme.colSoft, remembered, 0.18)
+                                            : Qt.rgba(remembered.r, remembered.g, remembered.b, 0.12))
                                         : root.theme.colSoft
-                                    border.width: 1
-                                    border.color: selected ? remembered : root.theme.colBorder
+                                    border.width: root.theme.expressiveStyle ? (selected ? 2 : 0) : 1
+                                    border.color: selected
+                                        ? (root.theme.expressiveStyle ? root.theme.accent : remembered)
+                                        : root.theme.colBorder
 
                                     Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -910,13 +994,6 @@ PanelWindow {
                             visible: root.theme.mode === "theme"
                             height: visible ? advancedColumn.implicitHeight : 0
                             clip: true
-
-                            Behavior on height {
-                                NumberAnimation {
-                                    duration: 220
-                                    easing.type: Easing.OutQuint
-                                }
-                            }
 
                             Column {
                                 id: advancedColumn
@@ -1019,8 +1096,8 @@ PanelWindow {
                                     Rectangle {
                                         width: parent.width - 66
                                         height: 30
-                                        radius: 7
-                                        color: root.theme.colSoft
+                                        radius: root.theme.expressiveStyle ? height / 2 : root.theme.radiusChip
+                                        color: root.theme.expressiveStyle ? root.theme.colWell : root.theme.colSoft
                                         border.width: 1
                                         border.color: hexInput.activeFocus
                                             ? root.theme.accent
@@ -1061,19 +1138,27 @@ PanelWindow {
                                     Rectangle {
                                         width: 56
                                         height: 30
-                                        radius: 7
-                                        color: applyArea.containsMouse
-                                            ? root.theme.colHover
-                                            : root.theme.colSoft
-                                        border.width: 1
+                                        radius: root.theme.expressiveStyle ? height / 2 : root.theme.radiusChip
+                                        color: root.theme.expressiveStyle
+                                            ? (applyArea.containsMouse
+                                                ? root.theme.mixColor(root.theme.colAccentSoft,
+                                                    Qt.rgba(1, 1, 1, 1), 0.14)
+                                                : root.theme.colAccentSoft)
+                                            : (applyArea.containsMouse
+                                                ? root.theme.colHover
+                                                : root.theme.colSoft)
+                                        border.width: root.theme.expressiveStyle ? 0 : 1
                                         border.color: root.theme.colBorder
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: root.theme.tr("apply")
-                                            color: root.theme.colFg
+                                            color: root.theme.expressiveStyle
+                                                ? root.theme.onAccentSoft
+                                                : root.theme.colFg
                                             font.family: root.theme.fontFamily
                                             font.pixelSize: root.theme.fsXs
+                                            font.bold: root.theme.expressiveStyle
                                         }
 
                                         MouseArea {
@@ -1105,7 +1190,7 @@ PanelWindow {
                                         visible: root.gruvboxAccentCustom
                                         width: 86
                                         height: 28
-                                        radius: 7
+                                        radius: root.theme.radiusChip
                                         color: resetArea.containsMouse
                                             ? root.theme.colHover
                                             : root.theme.colSoft
@@ -1172,13 +1257,6 @@ PanelWindow {
                     visible: root.tab === "wallpaper"
                     height: visible ? wallpaperColumn.implicitHeight : 0
 
-                    Behavior on height {
-                        NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.OutQuint
-                        }
-                    }
-
                     Column {
                         id: wallpaperColumn
                         width: parent.width
@@ -1225,7 +1303,7 @@ PanelWindow {
                                 y: 9
                                 width: Math.min(parent.width - 18, wallpaperNameText.implicitWidth + 16)
                                 height: 22
-                                radius: 6
+                                radius: root.theme.expressiveStyle ? height / 2 : 6
                                 color: Qt.rgba(0, 0, 0, 0.5)
 
                                 Text {
@@ -1265,7 +1343,7 @@ PanelWindow {
 
                                         width: (parent.width - (count - 1) * 4) / count
                                         height: 18
-                                        radius: 5
+                                        radius: root.theme.expressiveStyle ? height / 2 : 5
                                         color: modelData
                                         border.width: selected ? 2 : 1
                                         border.color: selected ? "#ffffff" : Qt.rgba(0, 0, 0, 0.25)
@@ -1277,6 +1355,57 @@ PanelWindow {
                                         }
                                     }
                                 }
+                            }
+                        }
+
+                        // Mở overlay chọn hình nền (theme/WallpaperPicker.qml).
+                        Rectangle {
+                            width: parent.width
+                            height: 32
+                            radius: root.theme.expressiveStyle ? height / 2 : root.theme.radiusChip
+                            color: root.theme.expressiveStyle
+                                ? (changeWallpaperArea.containsMouse
+                                    ? root.theme.mixColor(root.theme.colAccentSoft,
+                                        Qt.rgba(1, 1, 1, 1), 0.14)
+                                    : root.theme.colAccentSoft)
+                                : (changeWallpaperArea.containsMouse
+                                    ? root.theme.colHover
+                                    : root.theme.colSoft)
+                            border.width: root.theme.expressiveStyle ? 0 : 1
+                            border.color: root.theme.colBorder
+
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "󰸉"
+                                    color: root.theme.expressiveStyle
+                                        ? root.theme.onAccentSoft
+                                        : root.theme.colTeal
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: root.theme.fsSm
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.theme.tr("wallpaperChoose")
+                                    color: root.theme.expressiveStyle
+                                        ? root.theme.onAccentSoft
+                                        : root.theme.colFg
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: root.theme.fsXs
+                                    font.bold: root.theme.expressiveStyle
+                                }
+                            }
+
+                            MouseArea {
+                                id: changeWallpaperArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.openWallpaperPicker()
                             }
                         }
 
@@ -1297,7 +1426,7 @@ PanelWindow {
                             Rectangle {
                                 width: 24
                                 height: 24
-                                radius: 7
+                                radius: root.theme.radiusChip
                                 color: root.theme.accent
                                 border.width: 1
                                 border.color: root.theme.colBorder
@@ -1328,7 +1457,7 @@ PanelWindow {
                             Rectangle {
                                 width: 58
                                 height: 28
-                                radius: 7
+                                radius: root.theme.radiusChip
                                 color: autoArea.containsMouse ? root.theme.colHover : root.theme.colSoft
                                 border.width: 1
                                 border.color: root.theme.colBorder
@@ -1354,7 +1483,7 @@ PanelWindow {
                             Rectangle {
                                 width: 58
                                 height: 28
-                                radius: 7
+                                radius: root.theme.radiusChip
                                 color: pickArea.containsMouse ? root.theme.colHover : root.theme.colSoft
                                 border.width: 1
                                 border.color: root.theme.colBorder
@@ -1385,8 +1514,8 @@ PanelWindow {
                             Rectangle {
                                 width: parent.width - 66
                                 height: 32
-                                radius: 7
-                                color: root.theme.colSoft
+                                radius: root.theme.expressiveStyle ? height / 2 : root.theme.radiusChip
+                                color: root.theme.expressiveStyle ? root.theme.colWell : root.theme.colSoft
                                 border.width: 1
                                 border.color: wallpaperHex.activeFocus
                                     ? root.theme.accent
@@ -1427,19 +1556,27 @@ PanelWindow {
                             Rectangle {
                                 width: 56
                                 height: 32
-                                radius: 7
-                                color: wallpaperApply.containsMouse
-                                    ? root.theme.colHover
-                                    : root.theme.colSoft
-                                border.width: 1
+                                radius: root.theme.expressiveStyle ? height / 2 : root.theme.radiusChip
+                                color: root.theme.expressiveStyle
+                                    ? (wallpaperApply.containsMouse
+                                        ? root.theme.mixColor(root.theme.colAccentSoft,
+                                            Qt.rgba(1, 1, 1, 1), 0.14)
+                                        : root.theme.colAccentSoft)
+                                    : (wallpaperApply.containsMouse
+                                        ? root.theme.colHover
+                                        : root.theme.colSoft)
+                                border.width: root.theme.expressiveStyle ? 0 : 1
                                 border.color: root.theme.colBorder
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.theme.tr("apply")
-                                    color: root.theme.colFg
+                                    color: root.theme.expressiveStyle
+                                        ? root.theme.onAccentSoft
+                                        : root.theme.colFg
                                     font.family: root.theme.fontFamily
                                     font.pixelSize: root.theme.fsXs
+                                    font.bold: root.theme.expressiveStyle
                                 }
 
                                 MouseArea {
@@ -1472,13 +1609,6 @@ PanelWindow {
                     visible: root.tab === "custom"
                     height: visible ? customColumn.implicitHeight : 0
 
-                    Behavior on height {
-                        NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.OutQuint
-                        }
-                    }
-
                     Column {
                         id: customColumn
                         width: parent.width
@@ -1496,6 +1626,7 @@ PanelWindow {
                         HsvPicker {
                             id: hsvPicker
                             width: parent.width
+                            theme: root.theme
                             initialHex: root.theme.customAccent
                             onColorPicked: function(hex) {
                                 root.customDraft = hex
@@ -1510,7 +1641,7 @@ PanelWindow {
                             Rectangle {
                                 width: 24
                                 height: 24
-                                radius: 7
+                                radius: root.theme.radiusChip
                                 color: root.customDraft !== "" ? root.customDraft : root.theme.accent
                                 border.width: 1
                                 border.color: root.theme.colBorder
@@ -1546,8 +1677,8 @@ PanelWindow {
                             Rectangle {
                                 width: parent.width - 66
                                 height: 32
-                                radius: 7
-                                color: root.theme.colSoft
+                                radius: root.theme.expressiveStyle ? height / 2 : root.theme.radiusChip
+                                color: root.theme.expressiveStyle ? root.theme.colWell : root.theme.colSoft
                                 border.width: 1
                                 border.color: customHexInput.activeFocus
                                     ? root.theme.accent
@@ -1588,19 +1719,27 @@ PanelWindow {
                             Rectangle {
                                 width: 56
                                 height: 32
-                                radius: 7
-                                color: customApply.containsMouse
-                                    ? root.theme.colHover
-                                    : root.theme.colSoft
-                                border.width: 1
+                                radius: root.theme.expressiveStyle ? height / 2 : root.theme.radiusChip
+                                color: root.theme.expressiveStyle
+                                    ? (customApply.containsMouse
+                                        ? root.theme.mixColor(root.theme.colAccentSoft,
+                                            Qt.rgba(1, 1, 1, 1), 0.14)
+                                        : root.theme.colAccentSoft)
+                                    : (customApply.containsMouse
+                                        ? root.theme.colHover
+                                        : root.theme.colSoft)
+                                border.width: root.theme.expressiveStyle ? 0 : 1
                                 border.color: root.theme.colBorder
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.theme.tr("apply")
-                                    color: root.theme.colFg
+                                    color: root.theme.expressiveStyle
+                                        ? root.theme.onAccentSoft
+                                        : root.theme.colFg
                                     font.family: root.theme.fontFamily
                                     font.pixelSize: root.theme.fsXs
+                                    font.bold: root.theme.expressiveStyle
                                 }
 
                                 MouseArea {
@@ -1635,7 +1774,7 @@ PanelWindow {
                                     required property string modelData
                                     width: 24
                                     height: 24
-                                    radius: 7
+                                    radius: root.theme.radiusChip
                                     color: modelData
                                     border.width: String(root.theme.accentSeed).toLowerCase()
                                         === modelData.toLowerCase() ? 2 : 1
@@ -1660,11 +1799,11 @@ PanelWindow {
                             Rectangle {
                                 width: (parent.width - 8) / 2
                                 height: 30
-                                radius: 7
-                                color: customAuto.containsMouse
-                                    ? root.theme.colHover
-                                    : root.theme.colSoft
-                                border.width: 1
+                                radius: root.theme.expressiveStyle ? height / 2 : root.theme.radiusChip
+                                color: root.theme.expressiveStyle
+                                    ? (customAuto.containsMouse ? root.theme.colHover : root.theme.colRaised)
+                                    : (customAuto.containsMouse ? root.theme.colHover : root.theme.colSoft)
+                                border.width: root.theme.expressiveStyle ? 0 : 1
                                 border.color: root.theme.colBorder
 
                                 Text {
@@ -1687,19 +1826,25 @@ PanelWindow {
                             Rectangle {
                                 width: (parent.width - 8) / 2
                                 height: 30
-                                radius: 7
-                                color: customPick.containsMouse
-                                    ? root.theme.colHover
-                                    : root.theme.colSoft
-                                border.width: 1
+                                radius: root.theme.expressiveStyle ? height / 2 : root.theme.radiusChip
+                                color: root.theme.expressiveStyle
+                                    ? (customPick.containsMouse
+                                        ? root.theme.mixColor(root.theme.colAccentSoft,
+                                            Qt.rgba(1, 1, 1, 1), 0.14)
+                                        : root.theme.colAccentSoft)
+                                    : (customPick.containsMouse ? root.theme.colHover : root.theme.colSoft)
+                                border.width: root.theme.expressiveStyle ? 0 : 1
                                 border.color: root.theme.colBorder
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: root.theme.tr("pickOnScreen")
-                                    color: root.theme.colFg
+                                    color: root.theme.expressiveStyle
+                                        ? root.theme.onAccentSoft
+                                        : root.theme.colFg
                                     font.family: root.theme.fontFamily
                                     font.pixelSize: root.theme.fsXs
+                                    font.bold: root.theme.expressiveStyle
                                 }
 
                                 MouseArea {
@@ -1726,8 +1871,25 @@ PanelWindow {
                     }
                 }
 
+                        } // tabColumn
+                    } // Flickable
+
+                    // Thanh cuộn mảnh, chỉ hiện khi nội dung dài hơn viewport.
+                    Rectangle {
+                        visible: contentFlick.contentHeight > contentFlick.height + 1
+                        width: 3
+                        radius: 1.5
+                        color: root.theme.colBorder
+                        x: viewport.width - 5
+                        y: contentFlick.visibleArea.yPosition * viewport.height
+                        height: Math.max(24,
+                            contentFlick.visibleArea.heightRatio * viewport.height)
+                    }
+                } // viewport
+
                 // ── Footer ────────────────────────────────────────────────
                 Rectangle {
+                    id: separator
                     width: parent.width
                     height: 1
                     color: root.theme.colBorder
@@ -1735,6 +1897,7 @@ PanelWindow {
                 }
 
                 Item {
+                    id: footerRow
                     width: parent.width
                     height: 18
 
@@ -1752,6 +1915,8 @@ PanelWindow {
                         }
 
                         Text {
+                            width: footerRow.width - 96
+                            elide: Text.ElideRight
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.summary
                             color: root.theme.colMuted

@@ -63,13 +63,38 @@ Row {
         }
     }
 
-    Text {
+    // Giờ HH:MM đứng liền nhau, trước dãy workspace.
+    Row {
+        id: timeRow
         anchors.verticalCenter: parent.verticalCenter
-        text: root.hourText
-        color: root.theme.colFg
-        font.family: root.theme.fontFamily
-        font.pixelSize: 13
-        font.bold: true
+        spacing: 1
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.hourText
+            color: root.theme.colFg
+            font.family: root.theme.fontFamily
+            font.pixelSize: 13
+            font.bold: true
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: ":"
+            color: root.theme.colMuted
+            font.family: root.theme.fontFamily
+            font.pixelSize: 13
+            font.bold: true
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.minuteText
+            color: root.theme.colTeal
+            font.family: root.theme.fontFamily
+            font.pixelSize: 13
+            font.bold: true
+        }
     }
 
     Row {
@@ -101,12 +126,20 @@ Row {
                 Rectangle {
                     anchors.centerIn: parent
                     width: parent.width
-                    height: 12
-                    radius: 6
+                    height: root.theme.expressiveStyle
+                        ? (ws.act ? 14 : 9)
+                        : 12
+                    radius: height / 2
                     color: ws.act
                         ? root.theme.colTeal
                         : (wsArea.containsMouse ? root.theme.colHover : root.theme.colSoft)
                     Behavior on color { ColorAnimation { duration: 160 } }
+                    Behavior on height {
+                        NumberAnimation {
+                            duration: 180
+                            easing.type: Easing.OutQuint
+                        }
+                    }
                 }
 
                 MouseArea {
@@ -118,14 +151,5 @@ Row {
                 }
             }
         }
-    }
-
-    Text {
-        anchors.verticalCenter: parent.verticalCenter
-        text: root.minuteText
-        color: root.theme.colTeal
-        font.family: root.theme.fontFamily
-        font.pixelSize: 13
-        font.bold: true
     }
 }
