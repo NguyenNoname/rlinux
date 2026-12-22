@@ -1,10 +1,10 @@
 {
   "schema": 2,
-  "mode": "theme",
-  "theme": "catppuccin-mocha",
+  "mode": "custom",
+  "theme": "gruvbox",
   "lastTheme": "catppuccin-mocha",
-  "accent": "#89b4fa",
-  "accentSeed": "#89b4fa",
+  "accent": "#f1f0ed",
+  "accentSeed": "#f1f0ed",
   "themeAccents": {
     "gruvbox": "#5fb3a1",
     "catppuccin-latte": "#8839ef",
@@ -21,18 +21,18 @@
     "#83aeab"
   ],
   "accentWallpaper": "/home/zeyln_btw/Pictures/Wallpapers/121534711_p0.png",
-  "customAccent": "#d1bc85",
+  "customAccent": "#f1f0ed",
   "recentAccents": [
-    "#d1bc85",
-    "#bd8949",
-    "#4a4f58",
-    "#283c4c",
-    "#d2bd84",
-    "#d1bc84",
-    "#d1bc86",
-    "#b8a679"
+    "#f1f0ed",
+    "#efedea",
+    "#ffffff",
+    "#cebfa0",
+    "#f7e3bb",
+    "#206a80",
+    "#ceb894",
+    "#4e7fa5"
   ],
   "barBg": "default",
   "style": "expressive",
-  "updatedAt": "2026-12-21T11:38:11+00:00"
+  "updatedAt": "2026-12-22T04:12:24+00:00"
 }

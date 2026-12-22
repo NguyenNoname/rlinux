@@ -46,24 +46,22 @@ PanelWindow {
             : win.theme.barH + ccPanel.implicitHeight + 16
         Behavior on desiredOpenH {
             NumberAnimation {
-                duration: 260
-                easing.type: Easing.OutQuint
+                duration: 170
+                easing.type: Easing.OutCubic
             }
         }
 
-        // Một tiến trình duy nhất (0 = bar gọn, 1 = CC mở) điều khiển kích
-        // thước, bo góc và độ mờ nội dung để morph liền mạch kiểu M3 Expressive.
+        // Một tiến trình duy nhất (0 = bar gọn, 1 = CC mở) điều khiển đồng đều
+        // cả rộng, cao và độ mờ nội dung để mở/đóng cân đối, không bị khựng.
         property real openT: win.ccOpen ? 1 : 0
         Behavior on openT {
             NumberAnimation {
-                duration: win.ccOpen ? 340 : 250
-                easing.type: Easing.OutQuint
+                duration: win.ccOpen ? 230 : 190
+                easing.type: Easing.OutCubic
             }
         }
 
-        // Bề ngang dẫn nhẹ trước chiều cao, giữ nguyên tai lõm ở mép trên như video.
-        readonly property real widthEase: 1 - Math.pow(1 - openT, 1.55)
-        property real w: collapsedW + (expandedW - collapsedW) * widthEase
+        property real w: collapsedW + (expandedW - collapsedW) * openT
         property real h: win.theme.barH + Math.max(0, desiredOpenH - win.theme.barH) * openT
         property real topRadius: win.theme.ear
 
@@ -184,10 +182,9 @@ PanelWindow {
             y: win.theme.expressiveStyle
                 ? 0
                 : (win.ccOpen ? win.theme.barH + 4 : win.theme.barH + 18)
-            // Style video: nội dung hiện dần mượt khi đảo đang mở, kèm scale nhẹ
-            // giống chuyển tiếp Material 3 Expressive trong video.
+            // Style video: nội dung CC fade-in/out đều theo cùng openT.
             readonly property real contentT: win.theme.expressiveStyle
-                ? Math.max(0, Math.min(1, (pill.openT - 0.35) / 0.50))
+                ? Math.max(0, Math.min(1, (pill.openT - 0.25) / 0.65))
                 : 1
             opacity: win.theme.expressiveStyle
                 ? (win.ccOpen
@@ -195,19 +192,8 @@ PanelWindow {
                     : Math.max(0, Math.min(1, (pill.openT - 0.45) / 0.55)))
                 : (win.ccOpen ? 1 : 0)
             visible: pill.h > win.theme.barH + 2
+            layer.enabled: win.theme.expressiveStyle && pill.openT > 0.01 && pill.openT < 0.99
             topCornerRadius: pill.topRadius > 2 ? pill.topRadius : 0
-            transform: [
-                Translate {
-                    y: win.theme.expressiveStyle && win.ccOpen
-                        ? -10 * (1 - ccPanel.contentT) : 0
-                },
-                Scale {
-                    origin.x: ccPanel.width / 2
-                    origin.y: 0
-                    xScale: win.theme.expressiveStyle ? (0.96 + 0.04 * ccPanel.contentT) : 1
-                    yScale: win.theme.expressiveStyle ? (0.96 + 0.04 * ccPanel.contentT) : 1
-                }
-            ]
 
             Behavior on opacity {
                 enabled: !win.theme.expressiveStyle
