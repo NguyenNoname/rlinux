@@ -6,6 +6,8 @@ Item {
     required property var theme
     required property var launcher
 
+    property string glyph: ""
+
     width: 22
     height: 22
 
@@ -23,7 +25,7 @@ Item {
 
     Text {
         anchors.centerIn: parent
-        text: ""
+        text: root.glyph
         color: archMouse.containsMouse ? root.theme.colBlue : root.theme.colTeal
         font.family: root.theme.fontFamily
         font.pixelSize: 16

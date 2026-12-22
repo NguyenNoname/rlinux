@@ -24,7 +24,9 @@ PanelWindow {
     implicitHeight: win.theme.expressiveStyle
         ? Math.max(560, theme.barH + ccPanel.implicitHeight + 24)
         : Math.max(theme.barH, theme.barH + ccPanel.implicitHeight + 24)
-    implicitWidth: Math.max(540, pill.expandedW + 40)
+    implicitWidth: win.theme.expressiveStyle
+        ? Math.max(540, pill.expandedW + 40)
+        : (win.screen ? win.screen.width : 1920)
     color: "transparent"
 
     mask: Region {
@@ -35,7 +37,9 @@ PanelWindow {
     Item {
         id: pill
 
-        readonly property real collapsedW: Math.max(196, content.implicitWidth + 30 + 2 * win.theme.ear)
+        readonly property real collapsedW: win.theme.expressiveStyle
+            ? Math.max(196, content.implicitWidth + 30 + 2 * win.theme.ear)
+            : Math.max(480, (win.screen ? win.screen.width : 1920) - 20)
         readonly property real expandedW: win.theme.expressiveStyle
             ? ccPanel.expPanelWidth + 2 * win.theme.ear
             : ccPanel.panelWidth + 28 + 2 * win.theme.ear
@@ -43,7 +47,7 @@ PanelWindow {
         // chi tiết panel giãn/co mượt thay vì giật.
         property real desiredOpenH: win.theme.expressiveStyle
             ? ccPanel.implicitHeight
-            : win.theme.barH + ccPanel.implicitHeight + 16
+            : ccPanel.implicitHeight + 8
         Behavior on desiredOpenH {
             NumberAnimation {
                 duration: 170
@@ -123,44 +127,53 @@ PanelWindow {
 
         // Hàng Bar trên cùng (luôn giữ nguyên). Ở style video, khi CC mở thì
         // hàng bar ẩn ngay lập tức để nhường chỗ cho CC, không trượt theo đảo.
+        // Island (expressive): đảo gọn giữa màn hình.
         Row {
             id: content
 
+            visible: win.theme.expressiveStyle
             // Ở style video: ghim vị trí theo bề rộng đảo thu gọn để lúc đóng
             // CC các icon hiện lại đúng chỗ, không bị trượt ngang.
             x: (Math.min(pill.w, pill.collapsedW) - width) / 2
             y: Math.round((win.theme.barH - height) / 2)
-            spacing: win.theme.expressiveStyle ? 9 : 10
+            spacing: 9
             // Style video: icon bar mờ đi thật nhanh lúc mở CC; lúc đóng chỉ
             // hiện lại khi đảo đã thu gần về kích thước bar để không chồng lớp.
             readonly property real barReveal: 1 - Math.max(0, Math.min(1,
                 (pill.w - pill.collapsedW) / Math.max(1, pill.collapsedW * 0.16)))
-            opacity: win.theme.expressiveStyle
-                ? (win.ccOpen ? Math.max(0, 1 - pill.openT * 6) : barReveal)
-                : 1
+            opacity: win.ccOpen ? Math.max(0, 1 - pill.openT * 6) : barReveal
             enabled: opacity > 0.05
 
-            LauncherButton {
+            IslandBar {
                 theme: win.theme
                 launcher: win.launcher
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            ClockWorkspaces {
-                theme: win.theme
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            CavaVisualizer {
-                theme: win.theme
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            NotificationBell {
-                theme: win.theme
+                cc: ccPanel
                 notifManager: win.notifManager
-                controlCenter: ccPanel
-                anchors.verticalCenter: parent.verticalCenter
+                settingsMenu: win.settingsMenu
+            }
+        }
+
+        // Utility (classic): bar full-width, nội dung giãn 3 cụm trái/giữa/phải.
+        // Khi CC mở, nội dung bar mờ nhanh rồi pill co lại thành panel CC.
+        Item {
+            id: utilityContent
+
+            visible: !win.theme.expressiveStyle
+            x: 18
+            y: 0
+            width: Math.max(0, pill.w - 36)
+            height: win.theme.barH
+            opacity: win.ccOpen
+                ? Math.max(0, 1 - pill.openT * 8)
+                : Math.max(0, 1 - pill.openT * 6)
+            enabled: opacity > 0.05
+
+            UtilityBar {
+                anchors.fill: parent
+                theme: win.theme
+                cc: ccPanel
+                notifManager: win.notifManager
+                settingsMenu: win.settingsMenu
             }
         }
 
@@ -181,7 +194,7 @@ PanelWindow {
             // không chạy dọc theo chiều cao như style thường.
             y: win.theme.expressiveStyle
                 ? 0
-                : (win.ccOpen ? win.theme.barH + 4 : win.theme.barH + 18)
+                : (win.ccOpen ? 0 : win.theme.barH + 18)
             // Style video: nội dung CC fade-in/out đều theo cùng openT.
             readonly property real contentT: win.theme.expressiveStyle
                 ? Math.max(0, Math.min(1, (pill.openT - 0.25) / 0.65))

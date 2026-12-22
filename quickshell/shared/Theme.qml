@@ -133,10 +133,10 @@ QtObject {
             "notification": "Thông báo",
             "pick": "Chọn",
             "styleTitle": "PHONG CÁCH",
-            "styleClassic": "Của mình",
-            "styleClassicHint": "Bản gốc · viền mảnh, bo vừa",
-            "styleExpressive": "Giống video",
-            "styleExpressiveHint": "Expressive · tonal, bo lớn, pill",
+            "styleClassic": "Utility",
+            "styleClassicHint": "Full-width · ngày, cava, thời tiết, stats",
+            "styleExpressive": "Island",
+            "styleExpressiveHint": "Đảo gọn · giờ, workspace, status",
             "on": "Bật",
             "off": "Tắt",
             "settings": "Cài đặt",
@@ -236,10 +236,10 @@ QtObject {
             "notification": "Notification",
             "pick": "Pick",
             "styleTitle": "STYLE",
-            "styleClassic": "Original",
-            "styleClassicHint": "Original · fine borders, medium radius",
-            "styleExpressive": "Video style",
-            "styleExpressiveHint": "Expressive · tonal, large radius, pills",
+            "styleClassic": "Utility",
+            "styleClassicHint": "Full-width · date, cava, weather, stats",
+            "styleExpressive": "Island",
+            "styleExpressiveHint": "Compact island · clock, workspaces, status",
             "on": "On",
             "off": "Off",
             "settings": "Settings",
@@ -426,6 +426,10 @@ QtObject {
         if (style !== "classic" && style !== "expressive")
             style = "classic"
 
+        var barHeight = parseInt(data.barHeight)
+        if (isNaN(barHeight) || barHeight < 30 || barHeight > 64)
+            barHeight = 0
+
         return {
             "schema": 2,
             "mode": mode,
@@ -440,6 +444,7 @@ QtObject {
             "customAccent": customAccent,
             "recentAccents": recent,
             "barBg": barBg,
+            "barHeight": barHeight,
             "style": style
         }
     }
@@ -500,9 +505,17 @@ QtObject {
     readonly property bool pickerMode: mode === "wallpaper"
 
     // Expressive: đảo bar gọn 40px, bo tròn đều 2 đầu (ear + bo dưới = barH).
-    readonly property int barH: expressiveStyle ? 40 : 38
-    readonly property int ear: expressiveStyle ? 20 : 20
-    readonly property int barBottomRadius: expressiveStyle ? 20 : 14
+    // barHeight trong state cho phép chỉnh 30–64px từ Settings → Kiểu bar.
+    readonly property int barHeightSetting: {
+        var v = themeState.barHeight
+        return (typeof v === "number" && v >= 30 && v <= 64)
+            ? Math.round(v) : (expressiveStyle ? 40 : 38)
+    }
+    readonly property int barH: barHeightSetting
+    readonly property int ear: Math.max(12, Math.round(barH / 2))
+    readonly property int barBottomRadius: expressiveStyle
+        ? Math.round(barH / 2)
+        : Math.max(12, Math.round(barH * 0.42))
 
     // --- Bảng màu ---
     // Chế độ "đen mặc định" (#000000): nền đen thuần, card xám than trung tính,

@@ -176,11 +176,11 @@ Item {
         }
     }
 
-    // Đảo bar cần trạng thái hệ thống (pin, Wi-Fi, Bluetooth, âm lượng, độ sáng)
-    // ngay cả khi CC đóng, nên đồng bộ định kỳ ở style expressive.
+    // Bar cần trạng thái hệ thống (pin, Wi-Fi, Bluetooth, âm lượng, độ sáng)
+    // ngay cả khi CC đóng, cho cả 2 kiểu bar (island + utility).
     Timer {
         interval: 5000
-        running: ccWin.exp
+        running: true
         repeat: true
         triggeredOnStart: true
         onTriggered: {

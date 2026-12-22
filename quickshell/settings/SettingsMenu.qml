@@ -29,6 +29,9 @@ PanelWindow {
     property bool searchFocused: false
 
     property bool aboutLoading: false
+    property int barSizeTarget: -1
+    readonly property int barSizeShown: root.barSizeTarget >= 0
+        ? root.barSizeTarget : root.theme.barH
     property var aboutData: ({
         "os": "", "kernel": "", "desktop": "", "display": "",
         "cpu": "", "memory": "", "gpu": "", "uptime": ""
@@ -140,12 +143,12 @@ PanelWindow {
         { "id": "act:wallpaper", "icon": "󰸉",
           "title": root.t("Hình nền", "Wallpaper"),
           "sub": root.t("Chọn hình nền", "Choose wallpaper") },
-        { "id": "act:style-expressive", "icon": "󰏘",
-          "title": root.t("Phong cách Giống video", "Video style"),
-          "sub": root.t("Material 3 Expressive", "Material 3 Expressive") },
-        { "id": "act:style-classic", "icon": "󰏘",
-          "title": root.t("Phong cách Của mình", "Original style"),
-          "sub": root.t("Bản gốc · viền mảnh, bo vừa", "Original · fine borders, medium radius") },
+        { "id": "act:style-expressive", "icon": "󰍹",
+          "title": root.t("Bar Island", "Island bar"),
+          "sub": root.t("Đảo gọn · giờ, workspace, status", "Compact island · clock, workspaces, status") },
+        { "id": "act:style-classic", "icon": "󰍹",
+          "title": root.t("Bar Utility", "Utility bar"),
+          "sub": root.t("Full-width · ô ngày, cava, thời tiết, stats", "Full-width · date tiles, cava, weather, stats") },
         { "id": "act:barbg-default", "icon": "󰌽",
           "title": root.t("Nền bar đen mặc định", "Default black bar"),
           "sub": "#000000" },
@@ -366,6 +369,23 @@ PanelWindow {
         setStyle(root.theme.styleMode === "expressive" ? "classic" : "expressive")
     }
 
+    function setBarHeight(px) {
+        var v = Math.round(Number(px))
+        if (isNaN(v))
+            return
+        v = Math.max(30, Math.min(64, v))
+        if (v === root.barSizeShown)
+            return
+        root.barSizeTarget = v
+        root.applyBarHeightSetting()
+    }
+
+    function applyBarHeightSetting() {
+        if (root.barSizeTarget < 0 || ctl.running)
+            return
+        runCtl(["set-bar-height", String(root.barSizeTarget)])
+    }
+
     function setLanguage(code) {
         root.theme.setLanguage(code)
     }
@@ -430,12 +450,14 @@ PanelWindow {
 
         function toggle(): void { root.toggle() }
         function open(): void { root.open() }
+        function openPage(page: string): void { root.setPage(page); root.open() }
         function close(): void { root.close() }
         function setLanguage(code: string): void { root.setLanguage(code) }
         function toggleLanguage(): void { root.toggleLanguage() }
         function setStyle(mode: string): void { root.setStyle(mode) }
         function toggleStyle(): void { root.toggleStyle() }
         function setBarBg(mode: string): void { root.setBarBg(mode) }
+        function setBarHeight(px: string): void { root.setBarHeight(parseInt(px)) }
     }
 
     Process {
@@ -454,6 +476,12 @@ PanelWindow {
             root.theme.reloadState()
             if (exitCode !== 0 && root.errorText === "")
                 root.errorText = root.theme.tr("themeLoadError")
+            if (root.barSizeTarget >= 0) {
+                if (root.barSizeTarget === root.theme.barH)
+                    root.barSizeTarget = -1
+                else
+                    root.applyBarHeightSetting()
+            }
         }
     }
 
@@ -1329,65 +1357,146 @@ PanelWindow {
                                     font.letterSpacing: 1
                                 }
 
-                                // Mục trống chờ thêm mẫu thanh bar sau.
+                                Row {
+                                    width: parent.width
+                                    spacing: 8
+
+                                    BarPresetCard {
+                                        width: (parent.width - 8) / 2
+                                        theme: root.theme
+                                        mode: "island"
+                                        active: root.theme.expressiveStyle
+                                        onPicked: root.setStyle("expressive")
+                                    }
+
+                                    BarPresetCard {
+                                        width: (parent.width - 8) / 2
+                                        theme: root.theme
+                                        mode: "utility"
+                                        active: !root.theme.expressiveStyle
+                                        onPicked: root.setStyle("classic")
+                                    }
+                                }
+
+                                Text {
+                                    text: root.t("KÍCH THƯỚC BAR", "BAR SIZE")
+                                    color: root.theme.colMuted
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.letterSpacing: 1
+                                }
+
                                 Rectangle {
                                     width: parent.width
-                                    height: 210
-                                    radius: 24
+                                    height: sizeColumn.implicitHeight + 32
+                                    radius: 20
                                     color: root.exp ? root.theme.colWell : root.cardBg
                                     border.width: 1
                                     border.color: root.theme.colBorder
 
-                                    // Vệt trang trí mờ cho có chiều sâu.
-                                    Text {
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 24
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "󰍹"
-                                        color: root.theme.accent
-                                        opacity: 0.06
-                                        font.family: root.theme.fontFamily
-                                        font.pixelSize: 120
-                                    }
-
                                     Column {
-                                        anchors.centerIn: parent
+                                        id: sizeColumn
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 16
                                         spacing: 10
 
-                                        Rectangle {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 50
-                                            height: 50
-                                            radius: 25
-                                            color: root.chipBg
+                                        Item {
+                                            width: parent.width
+                                            height: 20
 
                                             Text {
-                                                anchors.centerIn: parent
-                                                text: "＋"
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.t("Chiều cao bar", "Bar height")
+                                                color: root.theme.colFg
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 13
+                                                font.bold: true
+                                            }
+
+                                            Text {
+                                                anchors.right: parent.right
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.barSizeShown + " px"
                                                 color: root.theme.accent
                                                 font.family: root.theme.fontFamily
-                                                font.pixelSize: 22
+                                                font.pixelSize: 13
                                                 font.bold: true
                                             }
                                         }
 
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: root.t("Chưa có kiểu bar nào", "No bar styles yet")
-                                            color: root.theme.colFg
-                                            opacity: 0.8
-                                            font.family: root.theme.fontFamily
-                                            font.pixelSize: 14
-                                            font.bold: true
+                                        BarSizeSlider {
+                                            width: parent.width
+                                            theme: root.theme
+                                            value: root.barSizeShown
+                                            from: 30
+                                            to: 64
+                                            onMoved: function(px) { root.setBarHeight(px) }
+                                            onCommitted: function(px) { root.setBarHeight(px) }
+                                        }
+
+                                        Row {
+                                            width: parent.width
+                                            spacing: 8
+
+                                            Repeater {
+                                                model: [
+                                                    { "px": 34, "vi": "Gọn", "en": "Slim" },
+                                                    { "px": 40, "vi": "Vừa", "en": "Default" },
+                                                    { "px": 48, "vi": "Cao", "en": "Tall" },
+                                                    { "px": 56, "vi": "Đại", "en": "Large" }
+                                                ]
+
+                                                delegate: Rectangle {
+                                                    required property var modelData
+                                                    readonly property bool active: root.barSizeShown === modelData.px
+
+                                                    width: (parent.width - 24) / 4
+                                                    height: 30
+                                                    radius: 15
+                                                    color: active
+                                                        ? root.theme.accent
+                                                        : (sizeChipArea.containsMouse
+                                                            ? root.theme.colHover
+                                                            : root.chipBg)
+                                                    border.width: active ? 0 : 1
+                                                    border.color: root.theme.colBorder
+
+                                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: root.t(modelData.vi, modelData.en)
+                                                        color: active
+                                                            ? root.theme.onAccent
+                                                            : root.theme.colFg
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.bold: true
+                                                    }
+
+                                                    MouseArea {
+                                                        id: sizeChipArea
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.setBarHeight(modelData.px)
+                                                    }
+                                                }
+                                            }
                                         }
 
                                         Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: root.t("Các mẫu thanh bar sẽ được thêm vào đây sau.",
-                                                "Bar presets will be added here later.")
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
+                                            text: root.t("Kéo để đổi chiều cao bar (30–64 px). Thay đổi áp dụng ngay.",
+                                                "Drag to resize the bar (30–64 px). Changes apply instantly.")
                                             color: root.theme.colMuted
                                             font.family: root.theme.fontFamily
-                                            font.pixelSize: 10
+                                            font.pixelSize: 9
                                         }
                                     }
                                 }

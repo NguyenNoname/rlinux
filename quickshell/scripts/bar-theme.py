@@ -271,6 +271,13 @@ def normalize_state(raw: dict | None) -> dict:
     if style not in ("classic", "expressive"):
         style = "classic"
 
+    try:
+        bar_height = int(data.get("barHeight") or 0)
+    except (TypeError, ValueError):
+        bar_height = 0
+    if bar_height < 30 or bar_height > 64:
+        bar_height = 0
+
     return {
         "schema": SCHEMA,
         "mode": mode,
@@ -286,6 +293,7 @@ def normalize_state(raw: dict | None) -> dict:
         "customAccent": custom_accent,
         "recentAccents": recent,
         "barBg": bar_bg,
+        "barHeight": bar_height,
         "style": style,
     }
 
@@ -527,6 +535,18 @@ def cmd_set_style(style: str) -> None:
     write_state(state)
 
 
+def cmd_set_bar_height(value: str) -> None:
+    try:
+        height = int(value)
+    except (TypeError, ValueError):
+        fail("bar height must be a number between 30 and 64", 2)
+    if height < 30 or height > 64:
+        fail("bar height must be between 30 and 64", 2)
+    state = read_state()
+    state["barHeight"] = height
+    write_state(state)
+
+
 def cmd_palette(image: str) -> None:
     wallpaper = Path(image).expanduser().resolve()
     if not wallpaper.is_file():
@@ -548,7 +568,7 @@ def main() -> None:
             "usage: bar-theme.py "
             "{init|extract|status|palette|set-theme|set-theme-accent|"
             "set-wallpaper-accent|set-custom-accent|set-mode|set-accent|"
-            "set-bar-bg|set-style|auto|custom-from-wallpaper} ...",
+            "set-bar-bg|set-style|set-bar-height|auto|custom-from-wallpaper} ...",
             2,
         )
 
@@ -589,6 +609,10 @@ def main() -> None:
         if not argument:
             fail("set-style needs classic or expressive", 2)
         cmd_set_style(argument)
+    elif command == "set-bar-height":
+        if not argument:
+            fail("set-bar-height needs a number between 30 and 64", 2)
+        cmd_set_bar_height(argument)
     elif command == "auto":
         cmd_auto()
     elif command == "custom-from-wallpaper":
