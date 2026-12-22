@@ -42,28 +42,26 @@ Item {
         ? apps[Math.min(selectedIndex, apps.length - 1)]
         : null
 
-    // ── Màu theo pixel video ───────────────────────────────────────────
-    readonly property color panelBg: darkExp ? "#081018" : theme.colBg
-    readonly property color searchBg: darkExp
-        ? "#3d4062"
-        : theme.mixColor(theme.colSoft, theme.accent, 0.25)
-    readonly property color searchChip: darkExp
-        ? "#12486e"
-        : theme.mixColor(theme.colWell, theme.accent, 0.60)
-    readonly property color paleFill: darkExp ? "#adc8f8" : theme.colAccentSoft
-    readonly property color paleInk: darkExp ? "#0b2b52" : theme.onAccentSoft
-    readonly property color selFill: darkExp ? "#adc8f8" : theme.colAccentSoft
-    readonly property color selInk: darkExp ? "#0b2b52" : theme.onAccentSoft
-    readonly property color detailA: darkExp ? "#125e92" : theme.mixColor(theme.colSoft, theme.accent, 0.58)
-    readonly property color detailB: darkExp ? "#0a4b78" : theme.mixColor(theme.colWell, theme.accent, 0.46)
-    readonly property color keycapBg: darkExp ? "#282c35" : theme.colRaised
-    readonly property color keycapInk: darkExp ? "#d9dde6" : theme.colFg
-    readonly property color modeChipBg: darkExp ? "#3a3d55" : theme.colRaised
-    readonly property color modeChipBorder: darkExp ? "#4b4f6c" : theme.colBorder
-    readonly property color rowIconBg: darkExp ? "#adc8f8" : theme.mixColor(theme.colSoft, theme.accent, 0.45)
-    readonly property color rowIconInk: darkExp ? "#0b2b52" : theme.onColor(rowIconBg)
-    readonly property color faintInk: Qt.rgba(1, 1, 1, 0.58)
-    readonly property color softInk: Qt.rgba(1, 1, 1, 0.86)
+    // ── Màu expressive theo accent đang chọn (khớp bar + CC) ───────────
+    readonly property color panelBg: theme.shellBg
+    readonly property color searchBg: theme.mixColor(theme.colRaised, theme.accent, 0.22)
+    readonly property color searchChip: theme.expAccentChip
+    readonly property color paleFill: theme.expAccentFill
+    readonly property color paleInk: theme.expAccentInk
+    readonly property color selFill: theme.expAccentFill
+    readonly property color selInk: theme.expAccentInk
+    readonly property color detailA: theme.mixColor(panelBg, theme.accent, 0.26)
+    readonly property color detailB: theme.mixColor(panelBg, theme.accent, 0.14)
+    readonly property color keycapBg: theme.colRaised
+    readonly property color keycapInk: theme.colFg
+    readonly property color modeChipBg: theme.mixColor(theme.colRaised, theme.accent, 0.10)
+    readonly property color modeChipBorder: theme.mixColor(theme.colBorder, theme.accent, 0.20)
+    readonly property color rowIconBg: theme.expAccentFill
+    readonly property color rowIconInk: theme.expAccentInk
+    readonly property color faintInk: Qt.rgba(theme.colFg.r, theme.colFg.g,
+        theme.colFg.b, 0.58)
+    readonly property color softInk: Qt.rgba(theme.colFg.r, theme.colFg.g,
+        theme.colFg.b, 0.86)
 
     // ── Kích thước (đo từ video 1092×614, nhân 1.2509 cho màn 1366) ────
     // Panel apps 329px; Files 368px; Emoji 280px; Calculator/Windows 264px.
@@ -619,7 +617,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: view.modeActive ? view.activeMode.icon : "󰍉"
-                        color: view.modeActive ? view.paleInk : "#ffffff"
+                        color: view.modeActive ? view.paleInk : view.theme.onColor(view.searchChip)
                         font.family: view.theme.fontFamily
                         font.pixelSize: view.modeActive ? 12 : 11
                     }
@@ -1835,7 +1833,7 @@ Item {
                             height: 30
                             radius: 10
                             color: modeMouse.containsMouse
-                                ? (view.darkExp ? "#464a64" : view.theme.colHover)
+                                ? view.theme.mixColor(view.modeChipBg, view.theme.accent, 0.20)
                                 : view.modeChipBg
                             border.width: 1
                             border.color: view.modeChipBorder
@@ -1879,7 +1877,7 @@ Item {
                                 width: modeKey.implicitWidth + 7
                                 height: 15
                                 radius: 4
-                                color: view.darkExp ? "#232633" : view.theme.colWell
+                                color: view.theme.colWell
 
                                 Text {
                                     id: modeKey

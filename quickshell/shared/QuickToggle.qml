@@ -21,24 +21,16 @@ Rectangle {
     readonly property bool exp: theme.expressiveStyle
     readonly property bool darkExp: theme.expressiveDark
 
-    // Bảng màu pill theo video:
-    // - bật: nền pale-blue, chip tròn xanh navy đậm, chữ xanh navy đậm.
-    // - tắt: nền xám-xanh, chip tròn tím-xám đậm hơn, chữ trắng.
-    readonly property color expOnFill: darkExp
-        ? "#adc8f8"
-        : theme.mixColor(accentColor, Qt.rgba(1, 1, 1, 1), 0.34)
-    readonly property color expOnChip: darkExp
-        ? "#062d58"
-        : theme.mixColor(accentColor, Qt.rgba(0, 0, 0, 1), 0.55)
-    readonly property color expOnInk: darkExp
-        ? "#0b2b52"
-        : theme.onColor(expOnFill)
-    readonly property color expOffFill: darkExp
-        ? "#30353b"
-        : theme.mixColor(theme.colRaised, Qt.rgba(1, 1, 1, 1), 0.08)
-    readonly property color expOffChip: darkExp
-        ? "#403f60"
-        : theme.colSoft
+    // Bảng màu pill theo video nhưng theo accent đang chọn (khớp bar):
+    // - bật: nền accent, chip tròn accent pha tối, chữ tương phản.
+    // - tắt: nền xám-xanh trung tính, chip accent nhạt hơn.
+    readonly property color expOnFill: theme.expAccentFill
+    readonly property color expOnChip: theme.expAccentChip
+    readonly property color expOnInk: theme.expAccentInk
+    readonly property color expOffFill: theme.mixColor(theme.colRaised,
+        Qt.rgba(1, 1, 1, 1), 0.08)
+    readonly property color expOffChip: theme.mixColor(theme.colRaised,
+        theme.accent, 0.22)
 
     // Màu chữ/icon trên nền pill ở style expressive.
     readonly property color ink: exp && active ? expOnInk : theme.colFg
@@ -103,7 +95,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: root.icon
-                color: root.active ? "#ffffff" : root.theme.colFg
+                color: root.active ? root.theme.onColor(root.expOnChip) : root.theme.colFg
                 font.family: root.theme.fontFamily
                 font.pixelSize: root.height >= 50 ? 15 : 14
                 Behavior on color { ColorAnimation { duration: 140 } }

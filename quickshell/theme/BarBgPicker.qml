@@ -34,12 +34,12 @@ Item {
                     {
                         "mode": "default",
                         "label": root.theme.tr("barBgDefault"),
-                        "dot": "#000000"
+                        "dot": root.theme.shellBgFor("default")
                     },
                     {
                         "mode": "theme",
                         "label": root.theme.tr("barBgTheme"),
-                        "dot": root.theme.colBg
+                        "dot": root.theme.shellBgFor("theme")
                     }
                 ]
 

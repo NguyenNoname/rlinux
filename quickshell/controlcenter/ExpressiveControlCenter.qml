@@ -17,48 +17,28 @@ Item {
     required property var theme
     required property var cc
 
-    // ── Token màu lấy trực tiếp từ pixel của video ─────────────────────
+    // ── Token màu expressive lấy từ accent đang chọn (khớp bar) ────────
     readonly property color panelBg: theme.expPanelBg
-    readonly property color gridWell: theme.expressiveDark
-        ? "#192026"
-        : theme.mixColor(panelBg, Qt.rgba(1, 1, 1, 1), 0.065)
-    readonly property color tileRest: theme.expressiveDark
-        ? "#40425b"
-        : theme.mixColor(theme.mixColor(theme.colRaised, theme.colPurple, 0.16),
-            theme.accent, 0.08)
+    readonly property color gridWell: theme.mixColor(panelBg,
+        Qt.rgba(1, 1, 1, 1), 0.07)
+    readonly property color tileRest: theme.mixColor(theme.colRaised, theme.accent, 0.14)
     readonly property color tileLit: theme.mixColor(tileRest, theme.accent, 0.22)
     readonly property color tileHot: theme.expressiveDark
-        ? "#15527a"
-        : theme.mixColor(panelBg, theme.accent, 0.50)
-    readonly property color offPillBg: theme.expressiveDark
-        ? "#2e333f"
-        : theme.mixColor(theme.colRaised, Qt.rgba(1, 1, 1, 1), 0.08)
-    readonly property color offChipBg: theme.expressiveDark
-        ? "#3a3d5c"
-        : theme.colSoft
-    readonly property color mediaA: theme.expressiveDark
-        ? "#463c72"
-        : theme.mixColor(theme.mixColor(panelBg, theme.colPurple, 0.28), theme.accent, 0.10)
-    readonly property color mediaB: theme.expressiveDark
-        ? "#413769"
-        : theme.mixColor(theme.colSoft, theme.colPurple, 0.34)
-    readonly property color mediaArt: theme.expressiveDark
-        ? "#ddd0ff"
-        : theme.mixColor(theme.colPurple, Qt.rgba(1, 1, 1, 1), 0.38)
-    readonly property color weatherPillBg: theme.expressiveDark
-        ? "#4a3f7a"
-        : theme.mixColor(theme.colPurple, theme.accent, 0.35)
-    readonly property color weatherBlob: theme.expressiveDark
-        ? "#c5bdee"
-        : theme.mixColor(theme.colPurple, Qt.rgba(1, 1, 1, 1), 0.55)
+        ? theme.mixColor(panelBg, theme.accent, 0.26)
+        : theme.mixColor(theme.colRaised, theme.accent, 0.55)
+    readonly property color offPillBg: theme.mixColor(theme.colRaised,
+        Qt.rgba(1, 1, 1, 1), 0.08)
+    readonly property color offChipBg: theme.mixColor(theme.colRaised, theme.accent, 0.22)
+    readonly property color mediaA: theme.mixColor(panelBg, theme.accent, 0.22)
+    readonly property color mediaB: theme.mixColor(panelBg, theme.accent, 0.12)
+    readonly property color mediaArt: theme.colAccentSoft
+    readonly property color weatherPillBg: theme.mixColor(panelBg, theme.accent, 0.24)
+    readonly property color weatherBlob: theme.colAccentSoft
     readonly property color mediaInkFaint: Qt.rgba(1, 1, 1, 0.14)
-    readonly property color tileInk: theme.expressiveDark ? "#dfe2f5" : theme.colFg
-    readonly property color giftBlobBg: theme.expressiveDark
-        ? "#55527a"
-        : theme.mixColor(theme.colRaised, theme.colPurple, 0.35)
-    readonly property color catPillBg: theme.expressiveDark
-        ? "#3d404c"
-        : theme.mixColor(theme.colRaised, Qt.rgba(1, 1, 1, 1), 0.08)
+    readonly property color tileInk: theme.colFg
+    readonly property color giftBlobBg: theme.mixColor(theme.colRaised, theme.accent, 0.26)
+    readonly property color catPillBg: theme.mixColor(theme.colRaised,
+        Qt.rgba(1, 1, 1, 1), 0.06)
     readonly property bool gameModeOn: cc.powerProfile === "performance"
 
     property date now: new Date()
@@ -111,8 +91,9 @@ Item {
         height: 24
         radius: 12
         color: checked
-            ? (theme && theme.expressiveDark ? "#adc8f8" : (theme ? theme.accent : "#4f8ff7"))
-            : (theme && theme.expressiveDark ? "#30353b" : (theme ? theme.colSoft : "#333"))
+            ? (theme ? theme.accent : "#4f8ff7")
+            : (theme ? theme.mixColor(theme.colRaised, Qt.rgba(1, 1, 1, 1), 0.08)
+                : "#333")
 
         Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -122,7 +103,7 @@ Item {
             radius: 9
             y: 3
             x: sw.checked ? sw.width - width - 3 : 3
-            color: sw.checked && sw.theme && sw.theme.expressiveDark ? "#062d58" : "#ffffff"
+            color: sw.checked && sw.theme ? sw.theme.onColor(sw.theme.accent) : "#ffffff"
             Behavior on x { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
         }
 
@@ -153,12 +134,10 @@ Item {
             Behavior on val {
                 NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
             }
-            property color track: gauge.theme && gauge.theme.expressiveDark
-                ? "#2a3440"
-                : (gauge.theme
-                    ? Qt.rgba(gauge.theme.colFg.r, gauge.theme.colFg.g,
-                        gauge.theme.colFg.b, 0.12)
-                    : "#2a3440")
+            property color track: gauge.theme
+                ? Qt.rgba(gauge.theme.colFg.r, gauge.theme.colFg.g,
+                    gauge.theme.colFg.b, 0.14)
+                : "#2a3440"
             property color ink: gauge.ringTint.a > 0
                 ? gauge.ringTint
                 : (gauge.theme ? gauge.theme.accent : "#4f8ff7")
@@ -865,10 +844,10 @@ Item {
         y: 0
         spacing: 5
 
-        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
+        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         transform: Translate {
-            x: ccView.detailKey === "" ? 0 : -16
-            Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
+            x: ccView.detailKey === "" ? 0 : -12
+            Behavior on x { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
         }
 
         // ── Header: giờ lớn + thứ/ngày · thời tiết · quà · companion · đóng ──
@@ -950,7 +929,7 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰖕"
-                                color: "#2b2350"
+                                color: ccView.theme.onColor(ccView.weatherBlob)
                                 font.family: ccView.theme.fontFamily
                                 font.pixelSize: 8
                             }
@@ -1226,7 +1205,7 @@ Item {
                         anchors.centerIn: parent
                         visible: !artImage.visible
                         text: "󰝚"
-                        color: "#2a1f52"
+                        color: ccView.theme.onColor(ccView.mediaArt)
                         font.family: ccView.theme.fontFamily
                         font.pixelSize: 13
                     }
@@ -1416,10 +1395,10 @@ Item {
         y: 0
         spacing: 8
 
-        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutQuint } }
+        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         transform: Translate {
-            x: ccView.detailKey !== "" ? 0 : 16
-            Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
+            x: ccView.detailKey !== "" ? 0 : 12
+            Behavior on x { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
         }
 
         // Header: quay lại + tiêu đề + công tắc chính
@@ -2634,9 +2613,7 @@ Item {
                                         width: 8
                                         height: 8
                                         radius: 4
-                                        color: ccView.theme.expressiveDark
-                                            ? "#062d58"
-                                            : ccView.theme.onColor(ccView.theme.accent)
+                                        color: ccView.theme.onColor(ccView.theme.accent)
                                     }
                                 }
                             }

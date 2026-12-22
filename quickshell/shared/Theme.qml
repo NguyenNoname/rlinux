@@ -541,11 +541,11 @@ QtObject {
     }
 
     // --- Palette gốc (style "Của mình") ---
-    readonly property color classicBg: blackMode
-        ? blackBg
-        : (catppuccinActive && activeFlavor
-            ? activeFlavor.colors.base
-            : gruvboxColors.base)
+    // Base thật của theme đang chọn (không phụ thuộc barBg default/theme).
+    readonly property color themeBaseBg: catppuccinActive && activeFlavor
+        ? activeFlavor.colors.base
+        : gruvboxColors.base
+    readonly property color classicBg: blackMode ? blackBg : themeBaseBg
     readonly property color classicSoft: blackMode
         ? blackSoft
         : (catppuccinActive && activeFlavor
@@ -583,21 +583,37 @@ QtObject {
     }
     readonly property color onAccent: onColor(accent)
 
+    // Nền dùng chung cho Bar + Control Center + Launcher (và OSD):
+    // - "default": classic đen thuần #000000; expressive giữ navy video.
+    // - "theme": base của theme đang chọn (expressive nền sáng dùng tông nhạt như colBg).
+    function shellBgFor(mode) {
+        if (mode === "theme") {
+            if (!expressiveStyle)
+                return themeBaseBg
+            var lum = themeBaseBg.r * 0.299 + themeBaseBg.g * 0.587
+                + themeBaseBg.b * 0.114
+            return lum > 0.55
+                ? mixColor(themeBaseBg, Qt.rgba(1, 1, 1, 1), 0.35)
+                : themeBaseBg
+        }
+        return expressiveStyle ? "#080f15" : blackBg
+    }
+    readonly property color shellBg: shellBgFor(barBgMode)
+
     // --- Màu theo style ---
     // "Của mình": giữ nguyên token như trước.
     // "Giống video": panel xanh-đen, card xám-xanh nổi nhẹ, well tối cho
     // các ô icon / segmented control, accent chỉ dùng cho phần đang chọn.
-    // Bar background vẫn do `barBg` quyết định độc lập (#000000 mặc định).
     readonly property bool expressiveDark: expressiveStyle && !lightSurface
     // Nền panel + đảo bar của style video: 1 màu duy nhất để morph không lệch màu.
-    readonly property color expPanelBg: expressiveDark ? "#080f15" : colBg
+    readonly property color expPanelBg: shellBg
     readonly property color colBg: !expressiveStyle
         ? classicBg
         : (lightSurface
             ? mixColor(classicBg, Qt.rgba(1, 1, 1, 1), 0.35)
             : "#0f1117")
-    // Nền khung bar: đen thuần #000000 hoặc theo base của theme.
-    readonly property color barBg: blackMode ? blackBg : colBg
+    // Nền khung bar: dùng chung token với CC + Launcher.
+    readonly property color barBg: shellBg
     readonly property color colSoft: !expressiveStyle
         ? classicSoft
         : (lightSurface
@@ -630,6 +646,11 @@ QtObject {
         ? mixColor(accent, Qt.rgba(1, 1, 1, 1), 0.34)
         : mixColor(classicSoft, accent, 0.22)
     readonly property color onAccentSoft: onColor(colAccentSoft)
+    // Bộ accent dùng chung cho Control Center + Launcher + QuickToggle:
+    // fill = accent y hệt pill active trên bar; chip = accent pha nền tối.
+    readonly property color expAccentFill: accent
+    readonly property color expAccentInk: onAccent
+    readonly property color expAccentChip: mixColor(colWell, accent, 0.34)
     readonly property color colFg: classicFg
     readonly property color colMuted: classicMuted
     readonly property color colTeal: accent

@@ -164,7 +164,7 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
 
-        color: root.theme.colBg
+        color: root.theme.shellBg
         topLeftRadius: root.theme.radiusLg
         topRightRadius: root.theme.radiusLg
         bottomLeftRadius: 0
