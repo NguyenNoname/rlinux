@@ -73,8 +73,13 @@ PanelWindow {
         return parts[parts.length - 1]
     }
 
+    readonly property string barPresetLabel: root.theme.barPresetMode === "island"
+        ? "Island"
+        : (root.theme.barPresetMode === "utility"
+            ? "Utility"
+            : root.t("Bar cũ", "Original"))
     readonly property string summary: root.themeLabel + " · " + root.accentHex
-        + " · " + (root.exp ? root.theme.tr("styleExpressive") : root.theme.tr("styleClassic"))
+        + " · " + root.barPresetLabel
 
     readonly property string confirmPower: root.controlCenter
         ? root.controlCenter.confirmPowerAction
@@ -143,10 +148,14 @@ PanelWindow {
         { "id": "act:wallpaper", "icon": "󰸉",
           "title": root.t("Hình nền", "Wallpaper"),
           "sub": root.t("Chọn hình nền", "Choose wallpaper") },
-        { "id": "act:style-expressive", "icon": "󰍹",
+        { "id": "act:bar-old", "icon": "󰍹",
+          "title": root.t("Bar cũ", "Original bar"),
+          "sub": root.t("Launcher · giờ, workspace · cava · chuông",
+              "Launcher · clock, workspaces · cava · bell") },
+        { "id": "act:bar-island", "icon": "󰍹",
           "title": root.t("Bar Island", "Island bar"),
           "sub": root.t("Đảo gọn · giờ, workspace, status", "Compact island · clock, workspaces, status") },
-        { "id": "act:style-classic", "icon": "󰍹",
+        { "id": "act:bar-utility", "icon": "󰍹",
           "title": root.t("Bar Utility", "Utility bar"),
           "sub": root.t("Full-width · ô ngày, cava, thời tiết, stats", "Full-width · date tiles, cava, weather, stats") },
         { "id": "act:barbg-default", "icon": "󰌽",
@@ -291,10 +300,12 @@ PanelWindow {
             openThemeMenu()
         } else if (act === "wallpaper") {
             openWallpaperPicker()
-        } else if (act === "style-expressive") {
-            setStyle("expressive")
-        } else if (act === "style-classic") {
-            setStyle("classic")
+        } else if (act === "bar-old") {
+            setBarPreset("old")
+        } else if (act === "bar-island") {
+            setBarPreset("island")
+        } else if (act === "bar-utility") {
+            setBarPreset("utility")
         } else if (act === "barbg-default") {
             setBarBg("default")
         } else if (act === "barbg-theme") {
@@ -357,16 +368,12 @@ PanelWindow {
         runCtl(["set-bar-bg", mode])
     }
 
-    function setStyle(mode) {
-        if (busy || (mode !== "classic" && mode !== "expressive"))
+    function setBarPreset(preset) {
+        if (busy || (preset !== "old" && preset !== "island" && preset !== "utility"))
             return
-        if (root.theme.styleMode === mode)
+        if (root.theme.barPresetMode === preset)
             return
-        runCtl(["set-style", mode])
-    }
-
-    function toggleStyle() {
-        setStyle(root.theme.styleMode === "expressive" ? "classic" : "expressive")
+        runCtl(["set-bar-preset", preset])
     }
 
     function setBarHeight(px) {
@@ -454,8 +461,7 @@ PanelWindow {
         function close(): void { root.close() }
         function setLanguage(code: string): void { root.setLanguage(code) }
         function toggleLanguage(): void { root.toggleLanguage() }
-        function setStyle(mode: string): void { root.setStyle(mode) }
-        function toggleStyle(): void { root.toggleStyle() }
+        function setBarPreset(preset: string): void { root.setBarPreset(preset) }
         function setBarBg(mode: string): void { root.setBarBg(mode) }
         function setBarHeight(px: string): void { root.setBarHeight(parseInt(px)) }
     }
@@ -1060,13 +1066,6 @@ PanelWindow {
                                 width: parent.width
                                 spacing: 14
 
-                                StylePicker {
-                                    width: parent.width
-                                    theme: root.theme
-                                    current: root.theme.styleMode
-                                    onPicked: function(mode) { root.setStyle(mode) }
-                                }
-
                                 BarBgPicker {
                                     width: parent.width
                                     theme: root.theme
@@ -1362,19 +1361,27 @@ PanelWindow {
                                     spacing: 8
 
                                     BarPresetCard {
-                                        width: (parent.width - 8) / 2
+                                        width: (parent.width - 16) / 3
                                         theme: root.theme
-                                        mode: "island"
-                                        active: root.theme.expressiveStyle
-                                        onPicked: root.setStyle("expressive")
+                                        mode: "old"
+                                        active: root.theme.barPresetMode === "old"
+                                        onPicked: root.setBarPreset("old")
                                     }
 
                                     BarPresetCard {
-                                        width: (parent.width - 8) / 2
+                                        width: (parent.width - 16) / 3
+                                        theme: root.theme
+                                        mode: "island"
+                                        active: root.theme.barPresetMode === "island"
+                                        onPicked: root.setBarPreset("island")
+                                    }
+
+                                    BarPresetCard {
+                                        width: (parent.width - 16) / 3
                                         theme: root.theme
                                         mode: "utility"
-                                        active: !root.theme.expressiveStyle
-                                        onPicked: root.setStyle("classic")
+                                        active: root.theme.barPresetMode === "utility"
+                                        onPicked: root.setBarPreset("utility")
                                     }
                                 }
 

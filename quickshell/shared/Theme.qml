@@ -422,9 +422,10 @@ QtObject {
         if (barBg !== "default" && barBg !== "theme")
             barBg = "default"
 
-        var style = data.style
-        if (style !== "classic" && style !== "expressive")
-            style = "classic"
+        // 3 kiểu bar: old (bar cũ của user), island (mẫu 1), utility (mẫu 2).
+        var barPreset = data.barPreset
+        if (barPreset !== "old" && barPreset !== "island" && barPreset !== "utility")
+            barPreset = "old"
 
         var barHeight = parseInt(data.barHeight)
         if (isNaN(barHeight) || barHeight < 30 || barHeight > 64)
@@ -445,7 +446,8 @@ QtObject {
             "recentAccents": recent,
             "barBg": barBg,
             "barHeight": barHeight,
-            "style": style
+            "barPreset": barPreset,
+            "style": "expressive"
         }
     }
 
@@ -498,24 +500,23 @@ QtObject {
     readonly property var palette: Array.isArray(themeState.palette) ? themeState.palette : []
     readonly property string wallpaper: typeof themeState.wallpaper === "string" ? themeState.wallpaper : ""
     readonly property string barBgMode: themeState.barBg === "theme" ? "theme" : "default"
-    readonly property string styleMode: themeState.style === "expressive" ? "expressive" : "classic"
-    readonly property bool expressiveStyle: styleMode === "expressive"
+    readonly property string barPresetMode: themeState.barPreset || "old"
+    // Chỉ còn 1 bộ giao diện (expressive) + 1 Control Center duy nhất.
+    readonly property string styleMode: "expressive"
+    readonly property bool expressiveStyle: true
 
     // Tương thích tên cũ dùng ở vài component.
     readonly property bool pickerMode: mode === "wallpaper"
 
-    // Expressive: đảo bar gọn 40px, bo tròn đều 2 đầu (ear + bo dưới = barH).
     // barHeight trong state cho phép chỉnh 30–64px từ Settings → Kiểu bar.
     readonly property int barHeightSetting: {
         var v = themeState.barHeight
         return (typeof v === "number" && v >= 30 && v <= 64)
-            ? Math.round(v) : (expressiveStyle ? 40 : 38)
+            ? Math.round(v) : 40
     }
     readonly property int barH: barHeightSetting
     readonly property int ear: Math.max(12, Math.round(barH / 2))
-    readonly property int barBottomRadius: expressiveStyle
-        ? Math.round(barH / 2)
-        : Math.max(12, Math.round(barH * 0.42))
+    readonly property int barBottomRadius: Math.round(barH / 2)
 
     // --- Bảng màu ---
     // Chế độ "đen mặc định" (#000000): nền đen thuần, card xám than trung tính,

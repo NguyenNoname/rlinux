@@ -1,22 +1,24 @@
 import QtQuick
 
-// Thẻ chọn mẫu thanh bar (Island / Utility) trong Settings → Kiểu bar.
+// Thẻ chọn mẫu thanh bar (Old / Island / Utility) trong Settings → Kiểu bar.
 Item {
     id: root
 
     required property var theme
-    property string mode: "island"
+    property string mode: "old"
     property bool active: false
 
     signal picked()
 
-    implicitHeight: 132
+    implicitHeight: 126
 
+    readonly property bool old: mode === "old"
     readonly property bool island: mode === "island"
+    readonly property bool utility: mode === "utility"
 
     Rectangle {
         anchors.fill: parent
-        radius: 20
+        radius: 18
         color: root.active
             ? root.theme.mixColor(root.theme.colWell, root.theme.accent, 0.16)
             : root.theme.colSoft
@@ -31,22 +33,116 @@ Item {
     Rectangle {
         id: preview
 
-        x: 10
-        y: 10
-        width: parent.width - 20
-        height: 58
-        radius: 14
+        x: 8
+        y: 8
+        width: parent.width - 16
+        height: 56
+        radius: 12
         color: root.theme.colWell
         border.width: 1
         border.color: root.theme.colBorder
         clip: true
+
+        // ── Old: đảo gọn cũ (launcher · giờ · dots · cava · chuông) ────
+        Rectangle {
+            visible: root.old
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width * 0.82
+            height: 20
+            radius: 10
+            color: root.theme.barBg
+            border.width: 1
+            border.color: root.theme.colBorder
+
+            Row {
+                anchors.centerIn: parent
+                spacing: 4
+
+                Rectangle {
+                    width: 8
+                    height: 8
+                    radius: 4
+                    color: root.theme.colBlue
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Rectangle {
+                    width: 12
+                    height: 4
+                    radius: 2
+                    color: root.theme.colFg
+                    opacity: 0.75
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Rectangle {
+                    width: 9
+                    height: 4
+                    radius: 2
+                    color: root.theme.accent
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Row {
+                    spacing: 2
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Rectangle {
+                        width: 10
+                        height: 5
+                        radius: 2.5
+                        color: root.theme.accent
+                    }
+
+                    Repeater {
+                        model: 2
+
+                        delegate: Rectangle {
+                            width: 5
+                            height: 5
+                            radius: 2.5
+                            color: root.theme.colMuted
+                            opacity: 0.55
+                        }
+                    }
+                }
+
+                Row {
+                    spacing: 1.5
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Repeater {
+                        model: 4
+
+                        delegate: Rectangle {
+                            required property int index
+                            width: 1.5
+                            height: 3 + ((index * 4) % 6)
+                            radius: 0.75
+                            color: root.theme.colMuted
+                            anchors.bottom: parent.bottom
+                            opacity: 0.8
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: root.theme.colMuted
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
 
         // ── Island: đảo gọn giữa khung ────────────────────────────────
         Rectangle {
             visible: root.island
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width * 0.72
+            width: parent.width * 0.86
             height: 22
             radius: 11
             color: root.theme.barBg
@@ -76,7 +172,7 @@ Item {
                 }
 
                 Rectangle {
-                    width: 18
+                    width: 16
                     height: 6
                     radius: 3
                     color: root.theme.accent
@@ -89,11 +185,11 @@ Item {
                 spacing: 3
 
                 Repeater {
-                    model: 5
+                    model: 4
 
                     delegate: Rectangle {
                         required property int index
-                        width: index === 0 ? 12 : 5
+                        width: index === 0 ? 10 : 5
                         height: 6
                         radius: 3
                         color: index === 0
@@ -108,7 +204,7 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
+                spacing: 3
 
                 Repeater {
                     model: 4
@@ -126,7 +222,7 @@ Item {
 
         // ── Utility: bar full-width với ô ngày, cava, stats ───────────
         Rectangle {
-            visible: !root.island
+            visible: root.utility
             x: 4
             y: 5
             width: parent.width - 8
@@ -196,7 +292,7 @@ Item {
                 }
 
                 Rectangle {
-                    width: 28
+                    width: 22
                     height: 5
                     radius: 2.5
                     color: root.theme.colFg
@@ -237,29 +333,31 @@ Item {
 
     Column {
         anchors.left: parent.left
-        anchors.leftMargin: 14
+        anchors.leftMargin: 12
         anchors.right: parent.right
-        anchors.rightMargin: 14
+        anchors.rightMargin: 12
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 12
+        anchors.bottomMargin: 10
         spacing: 2
 
         Row {
-            spacing: 6
+            spacing: 5
 
             Rectangle {
-                width: 7
-                height: 7
-                radius: 3.5
+                width: 6
+                height: 6
+                radius: 3
                 anchors.verticalCenter: parent.verticalCenter
                 color: root.active ? root.theme.accent : root.theme.colMuted
             }
 
             Text {
-                text: root.island ? "Island" : "Utility"
+                text: root.old
+                    ? (root.theme.language === "vi" ? "Bar cũ" : "Original")
+                    : (root.island ? "Island" : "Utility")
                 color: root.theme.colFg
                 font.family: root.theme.fontFamily
-                font.pixelSize: 13
+                font.pixelSize: 12
                 font.bold: true
             }
         }
@@ -267,16 +365,20 @@ Item {
         Text {
             width: parent.width
             elide: Text.ElideRight
-            text: root.island
+            text: root.old
                 ? (root.theme.language === "vi"
-                    ? "Đảo gọn giữa màn hình · giờ, workspace, status"
-                    : "Compact center island · clock, workspaces, status")
-                : (root.theme.language === "vi"
-                    ? "Full-width · ô ngày, cava, thời tiết, media, stats"
-                    : "Full-width · date tiles, cava, weather, media, stats")
+                    ? "Launcher · giờ, workspace · cava · chuông"
+                    : "Launcher · clock, workspaces · cava · bell")
+                : (root.island
+                    ? (root.theme.language === "vi"
+                        ? "Đảo gọn · giờ, workspace, status"
+                        : "Island · clock, workspaces, status")
+                    : (root.theme.language === "vi"
+                        ? "Full-width · ngày, cava, thời tiết, stats"
+                        : "Full-width · date, cava, weather, stats"))
             color: root.theme.colMuted
             font.family: root.theme.fontFamily
-            font.pixelSize: 9
+            font.pixelSize: 8
         }
     }
 

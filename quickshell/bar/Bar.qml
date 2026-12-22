@@ -15,39 +15,67 @@ PanelWindow {
 
     readonly property alias controlCenter: ccPanel
     readonly property bool ccOpen: ccPanel.isOpen
+    // 3 kiểu bar: old (bar cũ của user), island (mẫu 1), utility (mẫu 2).
+    readonly property string preset: theme.barPresetMode
+    readonly property bool utilityPreset: preset === "utility"
 
     anchors {
         top: true
     }
 
     exclusiveZone: theme.barH
-    implicitHeight: win.theme.expressiveStyle
-        ? Math.max(560, theme.barH + ccPanel.implicitHeight + 24)
-        : Math.max(theme.barH, theme.barH + ccPanel.implicitHeight + 24)
-    implicitWidth: win.theme.expressiveStyle
-        ? Math.max(540, pill.expandedW + 40)
-        : (win.screen ? win.screen.width : 1920)
+    implicitHeight: Math.max(560, theme.barH + ccPanel.implicitHeight + 24)
+    implicitWidth: utilityPreset
+        ? (win.screen ? win.screen.width : 1920)
+        : Math.max(540, pill.expandedW + 40)
     color: "transparent"
 
     mask: Region {
         item: pill
     }
 
+    Component {
+        id: oldBarComponent
+        OldBar {
+            theme: win.theme
+            launcher: win.launcher
+            cc: ccPanel
+            notifManager: win.notifManager
+        }
+    }
+
+    Component {
+        id: islandBarComponent
+        IslandBar {
+            theme: win.theme
+            launcher: win.launcher
+            cc: ccPanel
+            notifManager: win.notifManager
+            settingsMenu: win.settingsMenu
+        }
+    }
+
+    Component {
+        id: utilityBarComponent
+        UtilityBar {
+            theme: win.theme
+            cc: ccPanel
+            notifManager: win.notifManager
+            settingsMenu: win.settingsMenu
+        }
+    }
+
     // --- Khung xương Shape kiểu doiz: biến đổi mượt từ Bar -> Control Center ---
     Item {
         id: pill
 
-        readonly property real collapsedW: win.theme.expressiveStyle
-            ? Math.max(196, content.implicitWidth + 30 + 2 * win.theme.ear)
-            : Math.max(480, (win.screen ? win.screen.width : 1920) - 20)
-        readonly property real expandedW: win.theme.expressiveStyle
-            ? ccPanel.expPanelWidth + 2 * win.theme.ear
-            : ccPanel.panelWidth + 28 + 2 * win.theme.ear
+        readonly property real collapsedW: win.utilityPreset
+            ? Math.max(480, (win.screen ? win.screen.width : 1920) - 20)
+            : Math.max(196, compactContent.implicitWidth + 30 + 2 * win.theme.ear)
+        readonly property real expandedW: ccPanel.expPanelWidth + 2 * win.theme.ear
         // Chiều cao đích của CC (khi đang mở); animate riêng để lúc đổi trang
         // chi tiết panel giãn/co mượt thay vì giật.
-        property real desiredOpenH: win.theme.expressiveStyle
-            ? ccPanel.implicitHeight
-            : ccPanel.implicitHeight + 8
+        property real desiredOpenH: ccPanel.implicitHeight
         Behavior on desiredOpenH {
             NumberAnimation {
                 duration: 170
@@ -81,11 +109,8 @@ PanelWindow {
 
             ShapePath {
                 strokeWidth: -1
-                // Style video: đảo bar + panel CC dùng chung 1 màu nền duy nhất
-                // (panelBg của CC) để không lộ viền/đen lệch khi morph.
-                fillColor: win.theme.expressiveStyle
-                    ? win.theme.expPanelBg
-                    : win.theme.barBg
+                // Bar + CC dùng chung 1 màu nền duy nhất để morph không lệch.
+                fillColor: win.theme.expPanelBg
 
                 startX: 0
                 startY: 0
@@ -125,40 +150,32 @@ PanelWindow {
             }
         }
 
-        // Hàng Bar trên cùng (luôn giữ nguyên). Ở style video, khi CC mở thì
-        // hàng bar ẩn ngay lập tức để nhường chỗ cho CC, không trượt theo đảo.
-        // Island (expressive): đảo gọn giữa màn hình.
+        // Khối bar gọn (old / island): ghim theo bề rộng thu gọn để lúc đóng CC
+        // các icon hiện lại đúng chỗ. Khi CC mở thì mờ nhanh rồi ẩn.
         Row {
-            id: content
+            id: compactContent
 
-            visible: win.theme.expressiveStyle
-            // Ở style video: ghim vị trí theo bề rộng đảo thu gọn để lúc đóng
-            // CC các icon hiện lại đúng chỗ, không bị trượt ngang.
+            visible: !win.utilityPreset
             x: (Math.min(pill.w, pill.collapsedW) - width) / 2
             y: Math.round((win.theme.barH - height) / 2)
-            spacing: 9
-            // Style video: icon bar mờ đi thật nhanh lúc mở CC; lúc đóng chỉ
-            // hiện lại khi đảo đã thu gần về kích thước bar để không chồng lớp.
             readonly property real barReveal: 1 - Math.max(0, Math.min(1,
                 (pill.w - pill.collapsedW) / Math.max(1, pill.collapsedW * 0.16)))
             opacity: win.ccOpen ? Math.max(0, 1 - pill.openT * 6) : barReveal
             enabled: opacity > 0.05
 
-            IslandBar {
-                theme: win.theme
-                launcher: win.launcher
-                cc: ccPanel
-                notifManager: win.notifManager
-                settingsMenu: win.settingsMenu
+            // Chỉ 1 bar sống tại một thời điểm để cava không chạy trùng 2 process.
+            Loader {
+                active: !win.utilityPreset
+                sourceComponent: win.preset === "old" ? oldBarComponent : islandBarComponent
             }
         }
 
-        // Utility (classic): bar full-width, nội dung giãn 3 cụm trái/giữa/phải.
+        // Utility: bar full-width, nội dung giãn 3 cụm trái/giữa/phải.
         // Khi CC mở, nội dung bar mờ nhanh rồi pill co lại thành panel CC.
         Item {
             id: utilityContent
 
-            visible: !win.theme.expressiveStyle
+            visible: win.utilityPreset
             x: 18
             y: 0
             width: Math.max(0, pill.w - 36)
@@ -168,16 +185,14 @@ PanelWindow {
                 : Math.max(0, 1 - pill.openT * 6)
             enabled: opacity > 0.05
 
-            UtilityBar {
+            Loader {
                 anchors.fill: parent
-                theme: win.theme
-                cc: ccPanel
-                notifManager: win.notifManager
-                settingsMenu: win.settingsMenu
+                active: win.utilityPreset
+                sourceComponent: utilityBarComponent
             }
         }
 
-        // Phần Control Center trồi xuống bên trong cùng 1 đảo đen
+        // Control Center duy nhất (bản expressive gọn), trồi ra từ trong đảo.
         ControlCenter {
             id: ccPanel
 
@@ -190,39 +205,15 @@ PanelWindow {
             launcher: win.launcher
 
             anchors.horizontalCenter: parent.horizontalCenter
-            // Style video: CC luôn nằm y=0 (trượt ra từ trong đảo đang giãn),
-            // không chạy dọc theo chiều cao như style thường.
-            y: win.theme.expressiveStyle
-                ? 0
-                : (win.ccOpen ? 0 : win.theme.barH + 18)
-            // Style video: nội dung CC fade-in/out đều theo cùng openT.
-            readonly property real contentT: win.theme.expressiveStyle
-                ? Math.max(0, Math.min(1, (pill.openT - 0.25) / 0.65))
-                : 1
-            opacity: win.theme.expressiveStyle
-                ? (win.ccOpen
-                    ? contentT
-                    : Math.max(0, Math.min(1, (pill.openT - 0.45) / 0.55)))
-                : (win.ccOpen ? 1 : 0)
+            y: 0
+            readonly property real contentT: Math.max(0, Math.min(1,
+                (pill.openT - 0.25) / 0.65))
+            opacity: win.ccOpen
+                ? contentT
+                : Math.max(0, Math.min(1, (pill.openT - 0.45) / 0.55))
             visible: pill.h > win.theme.barH + 2
-            layer.enabled: win.theme.expressiveStyle && pill.openT > 0.01 && pill.openT < 0.99
+            layer.enabled: pill.openT > 0.01 && pill.openT < 0.99
             topCornerRadius: pill.topRadius > 2 ? pill.topRadius : 0
-
-            Behavior on opacity {
-                enabled: !win.theme.expressiveStyle
-                NumberAnimation {
-                    duration: 180
-                    easing.type: Easing.Linear
-                }
-            }
-
-            Behavior on y {
-                enabled: !win.theme.expressiveStyle
-                NumberAnimation {
-                    duration: 260
-                    easing.type: Easing.OutQuint
-                }
-            }
         }
     }
 }

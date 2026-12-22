@@ -1,8 +1,8 @@
 import QtQuick
 
-// Cụm trạng thái bên phải đảo bar (style video):
-// pin · Wi-Fi · Bluetooth · thông báo · âm lượng · độ sáng · đang ghi · chụp màn hình.
-// Mọi icon đều bấm được; âm lượng / độ sáng còn chỉnh được bằng con lăn chuột.
+// Cụm trạng thái bên phải bar (dùng cho Island + Utility):
+// pin · Wi-Fi · Bluetooth · thông báo · âm lượng · độ sáng · cài đặt · chụp màn hình.
+// Icon 22px, hover tròn accent, số % nhỏ đi kèm pin/âm lượng cho gọn mà rõ.
 Row {
     id: root
 
@@ -11,10 +11,12 @@ Row {
     required property var notifManager
     required property var settingsMenu
 
-    spacing: 1
+    spacing: 2
 
     readonly property bool charging: cc.batteryState === "Charging"
     readonly property bool lowBattery: cc.batteryPct >= 0 && cc.batteryPct <= 15 && !charging
+    readonly property color idleInk: root.theme.mixColor(root.theme.colFg,
+        root.theme.colMuted, 0.22)
 
     function batteryGlyph() {
         if (root.cc.batteryPct < 0)
@@ -40,33 +42,48 @@ Row {
         id: btn
 
         property string glyph: ""
-        property color tint: root.theme.colFg
-        property color hoverTint: root.theme.colTeal
+        property string label: ""
+        property color tint: root.idleInk
+        property color hoverTint: root.theme.accent
         property bool wheelEnabled: false
         signal tapped()
         signal secondaryTapped()
         signal wheeled(int direction)
 
-        width: 18
-        height: 18
+        width: 22 + (label !== "" ? labelText.implicitWidth + 3 : 0)
+        height: 22
 
         Rectangle {
-            anchors.fill: parent
-            radius: width / 2
+            width: 22
+            height: 22
+            radius: 11
             color: area.containsMouse
                 ? Qt.rgba(root.theme.accent.r, root.theme.accent.g,
-                    root.theme.accent.b, 0.20)
+                    root.theme.accent.b, 0.18)
                 : "transparent"
             Behavior on color { ColorAnimation { duration: 120 } }
         }
 
         Text {
-            anchors.centerIn: parent
+            x: (22 - implicitWidth) / 2
+            anchors.verticalCenter: parent.verticalCenter
             text: btn.glyph
             color: area.containsMouse ? btn.hoverTint : btn.tint
             font.family: root.theme.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: 13
             Behavior on color { ColorAnimation { duration: 120 } }
+        }
+
+        Text {
+            id: labelText
+            x: 23
+            anchors.verticalCenter: parent.verticalCenter
+            visible: btn.label !== ""
+            text: btn.label
+            color: root.theme.colMuted
+            font.family: root.theme.fontFamily
+            font.pixelSize: 9
+            font.bold: true
         }
 
         MouseArea {
@@ -92,20 +109,30 @@ Row {
         }
     }
 
+    component Sep: Rectangle {
+        width: 1
+        height: 12
+        radius: 0.5
+        anchors.verticalCenter: parent.verticalCenter
+        color: root.theme.mixColor(root.theme.colBorder, root.theme.colFg, 0.08)
+    }
+
     // 1) Pin (hiện khi máy có pin)
     IconBtn {
         visible: root.cc.batteryPct >= 0
         glyph: root.batteryGlyph()
+        label: root.cc.batteryPct >= 0 ? root.cc.batteryPct + "%" : ""
         tint: root.charging
             ? root.theme.colTeal
-            : (root.lowBattery ? root.theme.colRed : root.theme.colFg)
+            : (root.lowBattery ? root.theme.colRed : root.idleInk)
+        hoverTint: root.lowBattery ? root.theme.colRed : root.theme.accent
         onTapped: root.cc.open()
     }
 
     // 2) Wi-Fi — bấm: mở CC, chuột phải: bật/tắt nhanh
     IconBtn {
         glyph: root.cc.wifiOn ? "󰤨" : "󰖪"
-        tint: root.cc.wifiOn ? root.theme.colFg : root.theme.colMuted
+        tint: root.cc.wifiOn ? root.idleInk : root.theme.colMuted
         onTapped: root.cc.open()
         onSecondaryTapped: {
             root.cc.wifiOn = !root.cc.wifiOn
@@ -116,7 +143,7 @@ Row {
     // 3) Bluetooth — bấm: mở CC, chuột phải: bật/tắt nhanh
     IconBtn {
         glyph: root.cc.btOn ? "󰂯" : "󰂲"
-        tint: root.cc.btOn ? root.theme.colFg : root.theme.colMuted
+        tint: root.cc.btOn ? root.idleInk : root.theme.colMuted
         onTapped: root.cc.open()
         onSecondaryTapped: {
             root.cc.btOn = !root.cc.btOn
@@ -124,11 +151,14 @@ Row {
         }
     }
 
+    Sep {}
+
     // 4) Thông báo (bấm mở CC, chuột phải bật/tắt DND)
     NotificationBell {
         theme: root.theme
         notifManager: root.notifManager
         controlCenter: root.cc
+        anchors.verticalCenter: parent.verticalCenter
     }
 
     // 5) Âm lượng — bấm: tắt/bật tiếng, con lăn: ±5%
@@ -136,7 +166,8 @@ Row {
         glyph: root.cc.volMuted
             ? "󰖁"
             : (root.cc.volPct >= 50 ? "󰕾" : (root.cc.volPct > 0 ? "󰖀" : "󰕿"))
-        tint: root.cc.volMuted ? root.theme.colMuted : root.theme.colFg
+        label: root.cc.volMuted ? "" : root.cc.volPct + ""
+        tint: root.cc.volMuted ? root.theme.colMuted : root.idleInk
         wheelEnabled: true
         onTapped: root.cc.toggleMute()
         onWheeled: function(dir) { root.cc.setVolume(root.cc.volPct + dir * 5) }
@@ -145,7 +176,7 @@ Row {
     // 6) Độ sáng — bấm: mở CC, con lăn: ±5%
     IconBtn {
         glyph: root.cc.brightPct <= 15 ? "󰃞" : "󰃠"
-        tint: root.theme.colFg
+        tint: root.idleInk
         wheelEnabled: true
         onTapped: root.cc.open()
         onWheeled: function(dir) { root.cc.setBrightness(root.cc.brightPct + dir * 5) }
@@ -222,17 +253,19 @@ Row {
         }
     }
 
-    // 8) Cài đặt (bánh răng trên bar của video)
+    Sep {}
+
+    // 8) Cài đặt
     IconBtn {
         glyph: "󰒓"
-        tint: root.theme.colFg
+        tint: root.idleInk
         onTapped: root.settingsMenu.open()
     }
 
-    // 9) Chụp màn hình vùng chọn (icon cuối trong video)
+    // 9) Chụp màn hình vùng chọn
     IconBtn {
         glyph: "󰕧"
-        tint: root.theme.colFg
+        tint: root.idleInk
         onTapped: {
             root.cc.execCmd(["sh", "-c", "mkdir -p \"$HOME/Pictures/Screenshots\"; grim -g \"$(slurp)\" \"$HOME/Pictures/Screenshots/Screenshot_$(date +%Y%m%d_%H%M%S).png\""])
         }

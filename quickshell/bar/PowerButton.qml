@@ -1,14 +1,14 @@
 import QtQuick
 
-// Nút nguồn cuối bar: mở Control Center (trang hệ thống có sẵn các nút nguồn).
+// Nút nguồn cuối bar: mở Control Center (có sẵn các nút nguồn bên trong).
 Item {
     id: root
 
     required property var theme
     required property var cc
 
-    width: 18
-    height: 18
+    width: 22
+    height: 22
 
     Rectangle {
         anchors.fill: parent
@@ -23,9 +23,11 @@ Item {
     Text {
         anchors.centerIn: parent
         text: "󰐥"
-        color: powerArea.containsMouse ? root.theme.colRed : root.theme.colMuted
+        color: powerArea.containsMouse
+            ? root.theme.colRed
+            : root.theme.mixColor(root.theme.colFg, root.theme.colMuted, 0.22)
         font.family: root.theme.fontFamily
-        font.pixelSize: 12
+        font.pixelSize: 13
         Behavior on color { ColorAnimation { duration: 120 } }
     }
 

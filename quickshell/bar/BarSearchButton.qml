@@ -7,8 +7,8 @@ Item {
     required property var theme
     required property var launcher
 
-    width: 18
-    height: 18
+    width: 22
+    height: 22
 
     Rectangle {
         anchors.fill: parent
@@ -23,7 +23,9 @@ Item {
     Text {
         anchors.centerIn: parent
         text: "󰍉"
-        color: searchArea.containsMouse ? root.theme.accent : root.theme.colMuted
+        color: searchArea.containsMouse
+            ? root.theme.accent
+            : root.theme.mixColor(root.theme.colFg, root.theme.colMuted, 0.22)
         font.family: root.theme.fontFamily
         font.pixelSize: 13
         Behavior on color { ColorAnimation { duration: 120 } }

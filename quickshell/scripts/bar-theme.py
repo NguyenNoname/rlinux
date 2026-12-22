@@ -267,9 +267,9 @@ def normalize_state(raw: dict | None) -> dict:
     if bar_bg not in ("default", "theme"):
         bar_bg = "default"
 
-    style = data.get("style")
-    if style not in ("classic", "expressive"):
-        style = "classic"
+    bar_preset = data.get("barPreset")
+    if bar_preset not in ("old", "island", "utility"):
+        bar_preset = "old"
 
     try:
         bar_height = int(data.get("barHeight") or 0)
@@ -294,7 +294,8 @@ def normalize_state(raw: dict | None) -> dict:
         "recentAccents": recent,
         "barBg": bar_bg,
         "barHeight": bar_height,
-        "style": style,
+        "barPreset": bar_preset,
+        "style": "expressive",
     }
 
 
@@ -527,11 +528,11 @@ def cmd_set_bar_bg(mode: str) -> None:
     write_state(state)
 
 
-def cmd_set_style(style: str) -> None:
-    if style not in ("classic", "expressive"):
-        fail("style must be classic or expressive", 2)
+def cmd_set_bar_preset(preset: str) -> None:
+    if preset not in ("old", "island", "utility"):
+        fail("bar preset must be old, island or utility", 2)
     state = read_state()
-    state["style"] = style
+    state["barPreset"] = preset
     write_state(state)
 
 
@@ -568,7 +569,7 @@ def main() -> None:
             "usage: bar-theme.py "
             "{init|extract|status|palette|set-theme|set-theme-accent|"
             "set-wallpaper-accent|set-custom-accent|set-mode|set-accent|"
-            "set-bar-bg|set-style|set-bar-height|auto|custom-from-wallpaper} ...",
+            "set-bar-bg|set-bar-preset|set-bar-height|auto|custom-from-wallpaper} ...",
             2,
         )
 
@@ -605,10 +606,10 @@ def main() -> None:
         if not argument:
             fail("set-bar-bg needs default or theme", 2)
         cmd_set_bar_bg(argument)
-    elif command == "set-style":
+    elif command == "set-bar-preset":
         if not argument:
-            fail("set-style needs classic or expressive", 2)
-        cmd_set_style(argument)
+            fail("set-bar-preset needs old, island or utility", 2)
+        cmd_set_bar_preset(argument)
     elif command == "set-bar-height":
         if not argument:
             fail("set-bar-height needs a number between 30 and 64", 2)
