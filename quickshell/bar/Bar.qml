@@ -67,7 +67,6 @@ PanelWindow {
             launcher: win.launcher
             cc: ccPanel
             notifManager: win.notifManager
-            settingsMenu: win.settingsMenu
         }
     }
 
@@ -77,7 +76,6 @@ PanelWindow {
             theme: win.theme
             cc: ccPanel
             notifManager: win.notifManager
-            settingsMenu: win.settingsMenu
         }
     }
 

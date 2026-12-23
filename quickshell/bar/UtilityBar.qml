@@ -10,10 +10,30 @@ Item {
     required property var theme
     required property var cc
     required property var notifManager
-    required property var settingsMenu
 
     readonly property color separatorColor: root.theme.mixColor(
         root.theme.colBorder, root.theme.colFg, 0.10)
+
+    // Tổng bề rộng các module (không tính khoảng cách) để chia khoảng cách
+    // đều tay trên toàn bộ chiều ngang bar — lấp đầy bar mà không thành 3 cụm lỏng.
+    readonly property real stripContentW: {
+        var total = 0
+        for (var i = 0; i < strip.children.length; i++) {
+            var c = strip.children[i]
+            if (c && c.visible !== false)
+                total += c.width
+        }
+        return total
+    }
+    readonly property int stripCount: {
+        var n = 0
+        for (var i = 0; i < strip.children.length; i++) {
+            var c = strip.children[i]
+            if (c && c.visible !== false)
+                n += 1
+        }
+        return n
+    }
 
     component Sep: Rectangle {
         width: 1
@@ -27,7 +47,9 @@ Item {
         id: strip
 
         anchors.centerIn: parent
-        spacing: 13
+        spacing: Math.max(10, Math.min(72,
+            (root.width - 36 - root.stripContentW)
+                / Math.max(1, root.stripCount - 1)))
         transformOrigin: Item.Center
         // Màn hẹp hoặc quá nhiều workspace: thu nhẹ cả dải để không tràn bar.
         scale: Math.min(1, (root.width - 8) / Math.max(1, implicitWidth))
@@ -80,7 +102,6 @@ Item {
             theme: root.theme
             cc: root.cc
             notifManager: root.notifManager
-            settingsMenu: root.settingsMenu
             anchors.verticalCenter: parent.verticalCenter
         }
 

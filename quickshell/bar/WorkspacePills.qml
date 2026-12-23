@@ -38,7 +38,7 @@ Row {
     readonly property int hoverW: 18
     readonly property int activeW: 26
     readonly property int itemGap: 5
-    readonly property int tile: Math.max(20, Math.min(28, root.theme.barH - 14))
+    readonly property int tile: Math.max(18, Math.min(22, root.theme.barH - 14))
 
     // Rộng cố định theo số workspace đang hiện, dư 6px cho hover ở dạng chấm,
     // để đổi workspace không làm pill của bar co giãn.
@@ -89,19 +89,21 @@ Row {
                 }
             }
 
-            // Dạng numbered (bar utility): ô số bo góc.
+            // Dạng numbered (bar utility): chip số nhỏ, gọn; chỉ chip đang
+            // focus mới tô accent, chip thường chìm nhẹ vào nền bar.
             Rectangle {
                 visible: root.numbered
                 anchors.centerIn: parent
                 width: root.tile
                 height: root.tile
-                radius: Math.round(root.tile * 0.32)
+                radius: Math.max(6, Math.round(root.tile * 0.34))
                 color: ws.act
                     ? root.theme.accent
-                    : root.theme.mixColor(root.theme.colSoft, root.theme.accent,
-                        wsArea.containsMouse ? 0.18 : 0.06)
-                border.width: ws.act ? 0 : 1
-                border.color: root.theme.colBorder
+                    : root.theme.mixColor(root.theme.colSoft, root.theme.colBg,
+                        wsArea.containsMouse ? 0.15 : 0.42)
+                border.width: wsArea.containsMouse && !ws.act ? 1 : 0
+                border.color: root.theme.mixColor(root.theme.colBorder,
+                    root.theme.accent, 0.25)
 
                 Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -109,9 +111,11 @@ Row {
                     anchors.centerIn: parent
                     text: ws.modelData
                     color: ws.act ? root.theme.onAccent : root.theme.colFg
+                    opacity: ws.act || wsArea.containsMouse ? 1 : 0.62
                     font.family: root.theme.fontFamily
-                    font.pixelSize: Math.max(9, Math.round(root.tile * 0.42))
+                    font.pixelSize: Math.max(8, Math.round(root.tile * 0.42))
                     font.bold: true
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
                 }
             }
 

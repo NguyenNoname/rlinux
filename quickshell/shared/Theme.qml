@@ -509,10 +509,12 @@ QtObject {
     readonly property bool pickerMode: mode === "wallpaper"
 
     // barHeight trong state cho phép chỉnh 30–64px từ Settings → Kiểu bar.
+    // Chưa chỉnh (0): bar cũ / Island 40px, Utility mảnh hơn 34px.
+    readonly property int defaultBarH: barPresetMode === "utility" ? 34 : 40
     readonly property int barHeightSetting: {
         var v = themeState.barHeight
         return (typeof v === "number" && v >= 30 && v <= 64)
-            ? Math.round(v) : 40
+            ? Math.round(v) : defaultBarH
     }
     readonly property int barH: barHeightSetting
     readonly property int ear: Math.max(12, Math.round(barH / 2))

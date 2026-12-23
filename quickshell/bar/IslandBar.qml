@@ -8,7 +8,6 @@ Row {
     required property var launcher
     required property var cc
     required property var notifManager
-    required property var settingsMenu
 
     spacing: root.theme.expressiveStyle ? 9 : 8
 
@@ -36,7 +35,6 @@ Row {
         theme: root.theme
         cc: root.cc
         notifManager: root.notifManager
-        settingsMenu: root.settingsMenu
         anchors.verticalCenter: parent.verticalCenter
     }
 

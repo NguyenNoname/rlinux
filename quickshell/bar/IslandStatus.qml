@@ -1,15 +1,15 @@
 import QtQuick
 
-// Cụm trạng thái bên phải bar (dùng cho Island + Utility):
-// pin · Wi-Fi · Bluetooth · thông báo · âm lượng · độ sáng · cài đặt · chụp màn hình.
-// Icon 22px, hover tròn accent, số % nhỏ đi kèm pin/âm lượng cho gọn mà rõ.
+// Cụm trạng thái gọn bên phải bar (dùng cho Island + Utility):
+// pin · Wi-Fi · thông báo · âm lượng · ghi màn hình (OBS).
+// Các nút phụ (Bluetooth, độ sáng, cài đặt, chụp màn hình) đã nằm trong
+// Control Center để bar không bị rối.
 Row {
     id: root
 
     required property var theme
     required property var cc
     required property var notifManager
-    required property var settingsMenu
 
     spacing: 2
 
@@ -140,20 +140,9 @@ Row {
         }
     }
 
-    // 3) Bluetooth — bấm: mở CC, chuột phải: bật/tắt nhanh
-    IconBtn {
-        glyph: root.cc.btOn ? "󰂯" : "󰂲"
-        tint: root.cc.btOn ? root.idleInk : root.theme.colMuted
-        onTapped: root.cc.open()
-        onSecondaryTapped: {
-            root.cc.btOn = !root.cc.btOn
-            root.cc.execCmd(["bluetoothctl", "power", root.cc.btOn ? "on" : "off"])
-        }
-    }
-
     Sep {}
 
-    // 4) Thông báo (bấm mở CC, chuột phải bật/tắt DND)
+    // 3) Thông báo (bấm mở CC, chuột phải bật/tắt DND)
     NotificationBell {
         theme: root.theme
         notifManager: root.notifManager
@@ -161,7 +150,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
     }
 
-    // 5) Âm lượng — bấm: tắt/bật tiếng, con lăn: ±5%
+    // 4) Âm lượng — bấm: tắt/bật tiếng, con lăn: ±5%
     IconBtn {
         glyph: root.cc.volMuted
             ? "󰖁"
@@ -173,16 +162,7 @@ Row {
         onWheeled: function(dir) { root.cc.setVolume(root.cc.volPct + dir * 5) }
     }
 
-    // 6) Độ sáng — bấm: mở CC, con lăn: ±5%
-    IconBtn {
-        glyph: root.cc.brightPct <= 15 ? "󰃞" : "󰃠"
-        tint: root.idleInk
-        wheelEnabled: true
-        onTapped: root.cc.open()
-        onWheeled: function(dir) { root.cc.setBrightness(root.cc.brightPct + dir * 5) }
-    }
-
-    // 7) Chấm hồng + thời gian đang ghi (hiện khi OBS đang chạy)
+    // 5) Chấm hồng + thời gian đang ghi (hiện khi OBS đang chạy)
     Item {
         id: rec
 
@@ -250,24 +230,6 @@ Row {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.cc.open()
-        }
-    }
-
-    Sep {}
-
-    // 8) Cài đặt
-    IconBtn {
-        glyph: "󰒓"
-        tint: root.idleInk
-        onTapped: root.settingsMenu.open()
-    }
-
-    // 9) Chụp màn hình vùng chọn
-    IconBtn {
-        glyph: "󰕧"
-        tint: root.idleInk
-        onTapped: {
-            root.cc.execCmd(["sh", "-c", "mkdir -p \"$HOME/Pictures/Screenshots\"; grim -g \"$(slurp)\" \"$HOME/Pictures/Screenshots/Screenshot_$(date +%Y%m%d_%H%M%S).png\""])
         }
     }
 }
