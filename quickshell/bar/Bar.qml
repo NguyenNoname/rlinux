@@ -19,6 +19,22 @@ PanelWindow {
     readonly property string preset: theme.barPresetMode
     readonly property bool utilityPreset: preset === "utility"
 
+    // Đổi kiểu bar: bar mới trượt/nhích nhẹ + mờ dần vào, bề rộng pill morph mượt.
+    onPresetChanged: {
+        pill.enterT = 0
+        presetEnter.restart()
+    }
+
+    NumberAnimation {
+        id: presetEnter
+        target: pill
+        property: "enterT"
+        from: 0
+        to: 1
+        duration: 340
+        easing.type: Easing.OutCubic
+    }
+
     anchors {
         top: true
     }
@@ -69,10 +85,20 @@ PanelWindow {
     Item {
         id: pill
 
-        readonly property real collapsedW: win.utilityPreset
+        property real collapsedW: win.utilityPreset
             ? Math.max(480, (win.screen ? win.screen.width : 1920) - 20)
             : Math.max(196, compactContent.implicitWidth + 30 + 2 * win.theme.ear)
+        // Đổi presets: pill co/giãn mượt thay vì nhảy bề rộng đột ngột.
+        Behavior on collapsedW {
+            NumberAnimation {
+                duration: 300
+                easing.type: Easing.OutCubic
+            }
+        }
         readonly property real expandedW: ccPanel.expPanelWidth + 2 * win.theme.ear
+
+        // Tiến trình xuất hiện của nội dung bar sau khi đổi kiểu (0 → 1).
+        property real enterT: 1
         // Chiều cao đích của CC (khi đang mở); animate riêng để lúc đổi trang
         // chi tiết panel giãn/co mượt thay vì giật.
         property real desiredOpenH: ccPanel.implicitHeight
@@ -157,10 +183,13 @@ PanelWindow {
 
             visible: !win.utilityPreset
             x: (Math.min(pill.w, pill.collapsedW) - width) / 2
-            y: Math.round((win.theme.barH - height) / 2)
+            y: Math.round((win.theme.barH - height) / 2) - (1 - pill.enterT) * 5
+            transformOrigin: Item.Center
+            scale: 0.90 + 0.10 * pill.enterT
             readonly property real barReveal: 1 - Math.max(0, Math.min(1,
                 (pill.w - pill.collapsedW) / Math.max(1, pill.collapsedW * 0.16)))
-            opacity: win.ccOpen ? Math.max(0, 1 - pill.openT * 6) : barReveal
+            opacity: (win.ccOpen ? Math.max(0, 1 - pill.openT * 6) : barReveal)
+                * pill.enterT
             enabled: opacity > 0.05
 
             // Chỉ 1 bar sống tại một thời điểm để cava không chạy trùng 2 process.
@@ -180,9 +209,11 @@ PanelWindow {
             y: 0
             width: Math.max(0, pill.w - 36)
             height: win.theme.barH
-            opacity: win.ccOpen
+            transformOrigin: Item.Center
+            scale: 0.985 + 0.015 * pill.enterT
+            opacity: (win.ccOpen
                 ? Math.max(0, 1 - pill.openT * 8)
-                : Math.max(0, 1 - pill.openT * 6)
+                : Math.max(0, 1 - pill.openT * 6)) * pill.enterT
             enabled: opacity > 0.05
 
             Loader {

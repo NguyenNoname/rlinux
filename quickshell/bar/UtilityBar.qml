@@ -1,7 +1,9 @@
 import QtQuick
 
 // Layout bar full-width (mẫu 2):
-// trái: ô ngày + cava · giữa: thời tiết + media · phải: stats + status + nguồn.
+// workspace + giờ/ngày | cava · thời tiết | media | stats | status · nguồn.
+// Gom toàn bộ thành 1 dải căn giữa với khoảng cách đều tay, thay vì kéo giãn
+// 3 cụm ra 2 mép làm bar bị lỏng trên màn rộng.
 Item {
     id: root
 
@@ -22,13 +24,25 @@ Item {
     }
 
     Row {
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 12
+        id: strip
 
-        BarDateTiles {
+        anchors.centerIn: parent
+        spacing: 13
+        transformOrigin: Item.Center
+        // Màn hẹp hoặc quá nhiều workspace: thu nhẹ cả dải để không tràn bar.
+        scale: Math.min(1, (root.width - 8) / Math.max(1, implicitWidth))
+
+        WorkspacePills {
             theme: root.theme
-            cc: root.cc
+            numbered: true
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        ClockWorkspaces {
+            theme: root.theme
+            showDate: true
+            accentTime: true
+            showWorkspaces: false
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -38,12 +52,6 @@ Item {
             theme: root.theme
             anchors.verticalCenter: parent.verticalCenter
         }
-    }
-
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 10
 
         BarWeather {
             theme: root.theme
@@ -58,12 +66,8 @@ Item {
             cc: root.cc
             anchors.verticalCenter: parent.verticalCenter
         }
-    }
 
-    Row {
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
+        Sep {}
 
         BarStats {
             theme: root.theme

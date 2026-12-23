@@ -1,0 +1,148 @@
+import Quickshell.Hyprland
+import QtQuick
+
+// Nút workspace dùng chung cho các kiểu bar.
+// - dạng chấm (old / island): chấm nhỏ, workspace đang focus giãn thành pill.
+// - numbered (utility): ô vuông bo góc có số workspace, giống kiểu ô ngày mẫu 2.
+Row {
+    id: root
+
+    required property var theme
+    property bool numbered: false
+
+    readonly property int focusedId: Hyprland.focusedWorkspace?.id ?? 0
+
+    readonly property int highestExisting: {
+        var hi = 2
+        var src = Hyprland.workspaces?.values ?? Hyprland.workspaces ?? []
+        for (var i = 0; i < src.length; i++)
+            hi = Math.max(hi, src[i]?.id ?? -1)
+        return hi
+    }
+
+    // Luôn hiện workspace 1 & 2. Khi lên workspace N (3+), hiện đủ 1..N
+    // để nút N nằm đúng vị trí thứ N. Khi lùi về workspace thấp hơn,
+    // workspace trống đã bị Hyprland xoá nên các nút phía sau tự ẩn.
+    // Workspace nào còn app thì vẫn tồn tại, nút vẫn được giữ.
+    readonly property int visibleCount: Math.min(16,
+        Math.max(2, highestExisting, focusedId))
+
+    readonly property var workspaceIds: {
+        var out = []
+        for (var i = 1; i <= visibleCount; i++)
+            out.push(i)
+        return out
+    }
+
+    readonly property int idleW: 12
+    readonly property int hoverW: 18
+    readonly property int activeW: 26
+    readonly property int itemGap: 5
+    readonly property int tile: Math.max(20, Math.min(28, root.theme.barH - 14))
+
+    // Rộng cố định theo số workspace đang hiện, dư 6px cho hover ở dạng chấm,
+    // để đổi workspace không làm pill của bar co giãn.
+    readonly property int wsRowW: root.numbered
+        ? root.workspaceIds.length * root.tile
+            + Math.max(0, root.workspaceIds.length - 1) * root.itemGap
+        : root.activeW + (root.workspaceIds.length - 1) * (root.itemGap + root.idleW)
+            + (root.hoverW - root.idleW)
+
+    width: root.wsRowW
+    height: root.numbered ? root.tile : 22
+    spacing: root.itemGap
+
+    function focusWorkspace(id) {
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })")
+        else
+            Hyprland.dispatch("workspace " + id)
+    }
+
+    Repeater {
+        model: root.workspaceIds
+
+        delegate: Item {
+            id: ws
+
+            required property int modelData
+            readonly property bool act: root.focusedId === modelData
+
+            width: root.numbered
+                ? root.tile
+                : (ws.act ? root.activeW : (wsArea.containsMouse ? root.hoverW : root.idleW))
+            height: root.numbered ? root.tile : 22
+            transformOrigin: Item.Center
+            scale: wsArea.pressed ? 0.92 : 1
+
+            Behavior on width {
+                enabled: !root.numbered
+                NumberAnimation {
+                    duration: 200
+                    easing.type: Easing.OutQuint
+                }
+            }
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 120
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            // Dạng numbered (bar utility): ô số bo góc.
+            Rectangle {
+                visible: root.numbered
+                anchors.centerIn: parent
+                width: root.tile
+                height: root.tile
+                radius: Math.round(root.tile * 0.32)
+                color: ws.act
+                    ? root.theme.accent
+                    : root.theme.mixColor(root.theme.colSoft, root.theme.accent,
+                        wsArea.containsMouse ? 0.18 : 0.06)
+                border.width: ws.act ? 0 : 1
+                border.color: root.theme.colBorder
+
+                Behavior on color { ColorAnimation { duration: 130 } }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: ws.modelData
+                    color: ws.act ? root.theme.onAccent : root.theme.colFg
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: Math.max(9, Math.round(root.tile * 0.42))
+                    font.bold: true
+                }
+            }
+
+            // Dạng chấm (bar cũ / island).
+            Rectangle {
+                visible: !root.numbered
+                anchors.centerIn: parent
+                width: parent.width
+                height: root.theme.expressiveStyle
+                    ? (ws.act ? 14 : 9)
+                    : 12
+                radius: height / 2
+                color: ws.act
+                    ? root.theme.colTeal
+                    : (wsArea.containsMouse ? root.theme.colHover : root.theme.colSoft)
+                Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on height {
+                    NumberAnimation {
+                        duration: 180
+                        easing.type: Easing.OutQuint
+                    }
+                }
+            }
+
+            MouseArea {
+                id: wsArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.focusWorkspace(ws.modelData)
+            }
+        }
+    }
+}

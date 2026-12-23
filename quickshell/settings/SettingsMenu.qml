@@ -157,7 +157,7 @@ PanelWindow {
           "sub": root.t("Đảo gọn · giờ, workspace, status", "Compact island · clock, workspaces, status") },
         { "id": "act:bar-utility", "icon": "󰍹",
           "title": root.t("Bar Utility", "Utility bar"),
-          "sub": root.t("Full-width · ô ngày, cava, thời tiết, stats", "Full-width · date tiles, cava, weather, stats") },
+          "sub": root.t("Full-width · workspace, giờ, cava, thời tiết, stats", "Full-width · workspaces, clock, cava, weather, stats") },
         { "id": "act:barbg-default", "icon": "󰌽",
           "title": root.t("Nền bar đen mặc định", "Default black bar"),
           "sub": "#000000" },

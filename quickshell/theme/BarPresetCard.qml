@@ -374,8 +374,8 @@ Item {
                         ? "Đảo gọn · giờ, workspace, status"
                         : "Island · clock, workspaces, status")
                     : (root.theme.language === "vi"
-                        ? "Full-width · ngày, cava, thời tiết, stats"
-                        : "Full-width · date, cava, weather, stats"))
+                        ? "Full-width · workspace, giờ, cava, thời tiết, stats"
+                        : "Full-width · workspaces, clock, cava, weather, stats"))
             color: root.theme.colMuted
             font.family: root.theme.fontFamily
             font.pixelSize: 8

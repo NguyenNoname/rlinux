@@ -1308,7 +1308,7 @@ Item {
                 id: gridBox
                 y: 4
                 width: parent.width
-                height: 155
+                height: 176
                 radius: 16
                 color: ccView.gridWell
 
@@ -1337,6 +1337,17 @@ Item {
 
                             width: 40
                             height: 39
+                            transformOrigin: Item.Center
+                            // Hover phồng nhẹ, bấm lún xuống rồi nảy lại.
+                            scale: tileArea.pressed ? 0.86 : (hot ? 1.07 : 1)
+
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: 160
+                                    easing.type: Easing.OutBack
+                                    easing.overshoot: 1.4
+                                }
+                            }
 
                             Shape {
                                 anchors.fill: parent
@@ -1376,6 +1387,39 @@ Item {
                                 onClicked: ccView.runGridAction(tile.modelData.key)
                             }
                         }
+                    }
+                }
+
+                // Nhãn nổi tên tile đang rê chuột (giống tooltip của các CC khác).
+                Rectangle {
+                    id: tileHint
+
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 148
+                    width: hintText.implicitWidth + 16
+                    height: 19
+                    radius: 9.5
+                    color: ccView.theme.mixColor(ccView.theme.colRaised,
+                        ccView.theme.accent, 0.24)
+                    border.width: 1
+                    border.color: ccView.theme.mixColor(ccView.theme.colBorder,
+                        ccView.theme.accent, 0.28)
+                    opacity: ccView.hoveredKey !== "" ? 1 : 0
+                    visible: opacity > 0.01
+
+                    Behavior on opacity {
+                        NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
+                    }
+
+                    Text {
+                        id: hintText
+                        anchors.centerIn: parent
+                        text: ccView.hoveredKey !== ""
+                            ? ccView.tileTitle(ccView.hoveredKey) : ""
+                        color: ccView.theme.colFg
+                        font.family: ccView.theme.fontFamily
+                        font.pixelSize: 8
+                        font.bold: true
                     }
                 }
 

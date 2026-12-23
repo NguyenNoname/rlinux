@@ -51,6 +51,13 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: 140 } }
     Behavior on border.color { ColorAnimation { duration: 140 } }
 
+    // Phản hồi nhẹ khi rê / bấm pill (chỉ ở giao diện expressive dạng pill bo tròn).
+    transformOrigin: Item.Center
+    scale: exp ? (area.pressed ? 0.97 : (area.containsMouse ? 1.015 : 1)) : 1
+    Behavior on scale {
+        NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+    }
+
     // ── Classic: icon + label căn giữa như cũ ──────────────────────────
     Row {
         visible: !root.exp
