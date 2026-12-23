@@ -84,7 +84,9 @@ PanelWindow {
         id: pill
 
         property real collapsedW: win.utilityPreset
-            ? Math.max(480, (win.screen ? win.screen.width : 1920) - 20)
+            ? Math.min(win.screen ? win.screen.width - 20 : 1900,
+                Math.max(520, utilityBarLoader.item
+                    ? utilityBarLoader.item.idealWidth : 980))
             : Math.max(196, compactContent.implicitWidth + 30 + 2 * win.theme.ear)
         // Đổi presets: pill co/giãn mượt thay vì nhảy bề rộng đột ngột.
         Behavior on collapsedW {
@@ -197,7 +199,7 @@ PanelWindow {
             }
         }
 
-        // Utility: bar full-width, nội dung giãn 3 cụm trái/giữa/phải.
+        // Utility: pill gọn căn giữa, nội dung chia khoảng cách đều trong bar.
         // Khi CC mở, nội dung bar mờ nhanh rồi pill co lại thành panel CC.
         Item {
             id: utilityContent
@@ -215,6 +217,7 @@ PanelWindow {
             enabled: opacity > 0.05
 
             Loader {
+                id: utilityBarLoader
                 anchors.fill: parent
                 active: win.utilityPreset
                 sourceComponent: utilityBarComponent
