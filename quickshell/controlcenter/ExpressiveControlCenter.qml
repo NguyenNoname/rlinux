@@ -389,6 +389,7 @@ Item {
         case "dnd": return ccView.theme.tr("dndLong")
         case "notifications": return "Notifications"
         case "battery": return "Battery"
+        case "power": return "Power"
         case "visualizer": return "Visualizer"
         }
         return ""
@@ -534,6 +535,7 @@ Item {
         case "dnd": return "󰂛"
         case "notifications": return "󰂚"
         case "battery": return "󰁹"
+        case "power": return "󰐥"
         }
         return "󰍜"
     }
@@ -747,7 +749,7 @@ Item {
         // Các nút ở lưới dưới mở thẳng trang chi tiết tương ứng trong CC.
         if (key === "wifi" || key === "bluetooth" || key === "notifications"
                 || key === "battery" || key === "sound" || key === "visualizer"
-                || key === "night") {
+                || key === "night" || key === "power") {
             ccView.detailKey = key
             return
         }
@@ -1514,6 +1516,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 theme: ccView.theme
                 visible: ccView.lastDetailKey !== "battery"
+                    && ccView.lastDetailKey !== "power"
                 checked: ccView.detailOn(ccView.lastDetailKey)
                 onToggled: ccView.toggleDetail(ccView.lastDetailKey)
             }
@@ -2680,6 +2683,111 @@ Item {
                 color: ccView.theme.colMuted
                 font.family: ccView.theme.fontFamily
                 font.pixelSize: 8
+            }
+        }
+
+        // ── Power menu ─────────────────────────────────────────────────
+        Column {
+            visible: ccView.lastDetailKey === "power"
+            width: parent.width
+            spacing: 8
+
+            Rectangle {
+                width: parent.width
+                height: 104
+                radius: 16
+                color: ccView.gridWell
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Repeater {
+                        model: [
+                            { "key": "lock", "icon": "󰌾", "vi": "Khoá", "en": "Lock" },
+                            { "key": "suspend", "icon": "󰒲", "vi": "Ngủ", "en": "Sleep" },
+                            { "key": "logout", "icon": "󰍃", "vi": "Đăng xuất", "en": "Logout" },
+                            { "key": "reboot", "icon": "󰜉", "vi": "Khởi động", "en": "Restart" },
+                            { "key": "shutdown", "icon": "󰐥", "vi": "Tắt nguồn", "en": "Shut down" }
+                        ]
+
+                        delegate: Rectangle {
+                            id: powerAction
+
+                            required property var modelData
+                            readonly property bool armed: cc.confirmPowerAction === modelData.key
+                            readonly property bool hovered: powerActionArea.containsMouse
+
+                            width: 64
+                            height: 76
+                            radius: 14
+                            color: armed
+                                ? ccView.theme.colRed
+                                : (hovered ? ccView.theme.colHover : ccView.theme.colSoft)
+                            border.width: armed ? 0 : 1
+                            border.color: ccView.theme.colBorder
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Column {
+                                anchors.centerIn: parent
+                                width: parent.width - 6
+                                spacing: 5
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: powerAction.modelData.icon
+                                    color: powerAction.armed
+                                        ? ccView.theme.onColor(ccView.theme.colRed)
+                                        : (powerAction.hovered
+                                            ? ccView.theme.accent : ccView.theme.colFg)
+                                    font.family: ccView.theme.fontFamily
+                                    font.pixelSize: 17
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignHCenter
+                                    elide: Text.ElideRight
+                                    text: powerAction.armed
+                                        ? "Sure?"
+                                        : (ccView.theme.language === "vi"
+                                            ? powerAction.modelData.vi
+                                            : powerAction.modelData.en)
+                                    color: powerAction.armed
+                                        ? ccView.theme.onColor(ccView.theme.colRed)
+                                        : ccView.theme.colMuted
+                                    font.family: ccView.theme.fontFamily
+                                    font.pixelSize: 8
+                                    font.bold: true
+                                }
+                            }
+
+                            MouseArea {
+                                id: powerActionArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: cc.triggerPower(powerAction.modelData.key)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: cc.confirmPowerAction === "reboot"
+                    ? "Click Restart again to confirm."
+                    : (cc.confirmPowerAction === "shutdown"
+                        ? "Click Shut down again to confirm."
+                        : "Lock, sleep, log out or power off the machine.")
+                color: cc.confirmPowerAction !== ""
+                    ? ccView.theme.colRed : ccView.theme.colMuted
+                font.family: ccView.theme.fontFamily
+                font.pixelSize: 8
+                font.bold: cc.confirmPowerAction !== ""
             }
         }
 

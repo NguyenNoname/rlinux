@@ -72,7 +72,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: function(mouse) {
             if (mouse.button === Qt.LeftButton)
-                root.controlCenter.toggle()
+                root.controlCenter.openDetail("notifications")
             else if (mouse.button === Qt.RightButton)
                 root.notifManager.dndOn = !root.notifManager.dndOn
         }

@@ -130,6 +130,7 @@ Item {
         target: "controlcenter"
         function toggle(): void { ccWin.toggle() }
         function open(): void { ccWin.open() }
+        function openDetail(key: string): void { ccWin.openDetail(key) }
         function close(): void { ccWin.close() }
     }
 
@@ -258,6 +259,14 @@ Item {
         isOpen = true
         if (!syncProc.running) syncProc.running = true
         if (!weatherProc.running) weatherProc.running = true
+    }
+
+    // Mở CC thẳng vào trang chi tiết tương ứng (Wi-Fi, pin, âm lượng…)
+    // để các nút trên bar dẫn đúng menu thay vì chỉ mở trang chính.
+    function openDetail(key) {
+        open()
+        if (expView)
+            expView.detailKey = key || ""
     }
 
     function close() {

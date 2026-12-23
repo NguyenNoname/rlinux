@@ -36,6 +36,6 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.cc.open()
+        onClicked: root.cc.openDetail("power")
     }
 }

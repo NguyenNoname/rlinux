@@ -2,10 +2,12 @@ import Quickshell.Io
 import QtQuick
 
 // CPU / RAM / nhiệt độ gọn trên bar utility (mẫu 2).
-Row {
+// Bấm vào cụm này mở thẳng trang Battery/CPU trong Control Center.
+Item {
     id: root
 
     required property var theme
+    required property var cc
 
     property int cpuPct: 0
     property int ramPct: 0
@@ -13,7 +15,8 @@ Row {
     property real prevCpuTotal: 0
     property real prevCpuIdle: 0
 
-    spacing: 9
+    implicitWidth: statRow.implicitWidth
+    implicitHeight: statRow.implicitHeight
 
     component StatItem: Row {
         id: stat
@@ -42,24 +45,36 @@ Row {
         }
     }
 
-    StatItem {
-        glyph: "󰍛"
-        value: root.ramPct + "%"
-        tint: root.theme.colPurple
+    Row {
+        id: statRow
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 9
+
+        StatItem {
+            glyph: "󰍛"
+            value: root.ramPct + "%"
+            tint: root.theme.colPurple
+        }
+
+        StatItem {
+            glyph: "󰻠"
+            value: root.cpuPct + "%"
+            tint: root.theme.colBlue
+        }
+
+        StatItem {
+            glyph: "󰔏"
+            value: root.tempC + "°"
+            tint: root.tempC >= 75
+                ? root.theme.colRed
+                : (root.tempC >= 60 ? root.theme.colOrange : root.theme.colAmber)
+        }
     }
 
-    StatItem {
-        glyph: "󰻠"
-        value: root.cpuPct + "%"
-        tint: root.theme.colBlue
-    }
-
-    StatItem {
-        glyph: "󰔏"
-        value: root.tempC + "°"
-        tint: root.tempC >= 75
-            ? root.theme.colRed
-            : (root.tempC >= 60 ? root.theme.colOrange : root.theme.colAmber)
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.cc.openDetail("battery")
     }
 
     Process {

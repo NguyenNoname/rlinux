@@ -126,14 +126,14 @@ Row {
             ? root.theme.colTeal
             : (root.lowBattery ? root.theme.colRed : root.idleInk)
         hoverTint: root.lowBattery ? root.theme.colRed : root.theme.accent
-        onTapped: root.cc.open()
+        onTapped: root.cc.openDetail("battery")
     }
 
-    // 2) Wi-Fi — bấm: mở CC, chuột phải: bật/tắt nhanh
+    // 2) Wi-Fi — bấm: mở trang Wi-Fi trong CC, chuột phải: bật/tắt nhanh
     IconBtn {
         glyph: root.cc.wifiOn ? "󰤨" : "󰖪"
         tint: root.cc.wifiOn ? root.idleInk : root.theme.colMuted
-        onTapped: root.cc.open()
+        onTapped: root.cc.openDetail("wifi")
         onSecondaryTapped: {
             root.cc.wifiOn = !root.cc.wifiOn
             root.cc.execCmd(["nmcli", "radio", "wifi", root.cc.wifiOn ? "on" : "off"])
@@ -150,7 +150,8 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
     }
 
-    // 4) Âm lượng — bấm: tắt/bật tiếng, con lăn: ±5%
+    // 4) Âm lượng — bấm: mở trang Sound trong CC, chuột phải: tắt/bật tiếng,
+    // con lăn: ±5%
     IconBtn {
         glyph: root.cc.volMuted
             ? "󰖁"
@@ -158,7 +159,8 @@ Row {
         label: root.cc.volMuted ? "" : root.cc.volPct + ""
         tint: root.cc.volMuted ? root.theme.colMuted : root.idleInk
         wheelEnabled: true
-        onTapped: root.cc.toggleMute()
+        onTapped: root.cc.openDetail("sound")
+        onSecondaryTapped: root.cc.toggleMute()
         onWheeled: function(dir) { root.cc.setVolume(root.cc.volPct + dir * 5) }
     }
 

@@ -75,9 +75,23 @@ Item {
 
         Sep {}
 
-        CavaVisualizer {
-            theme: root.theme
+        // Bấm vào cava mở thẳng trang Visualizer trong CC.
+        Item {
+            width: cava.width
+            height: cava.height
             anchors.verticalCenter: parent.verticalCenter
+
+            CavaVisualizer {
+                id: cava
+                theme: root.theme
+                anchors.centerIn: parent
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.cc.openDetail("visualizer")
+            }
         }
 
         BarWeather {
@@ -98,6 +112,7 @@ Item {
 
         BarStats {
             theme: root.theme
+            cc: root.cc
             anchors.verticalCenter: parent.verticalCenter
         }
 
