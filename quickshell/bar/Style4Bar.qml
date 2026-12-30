@@ -1,5 +1,3 @@
-import Quickshell
-import Quickshell.Hyprland
 import QtQuick
 
 // Style 4: thanh bar full-width mảnh, nền tối, 3 cụm trái / giữa / phải
@@ -59,17 +57,6 @@ Item {
         running: true
         repeat: true
         onTriggered: root.now = new Date()
-    }
-
-    // --- Workspace dots / buttons (10 slot cố định như bản Style 4 cũ) ---
-    readonly property int focusedWorkspace: Hyprland.focusedWorkspace?.id ?? 1
-    readonly property int workspaceCount: Math.min(16, Math.max(10, root.focusedWorkspace))
-
-    function focusWorkspace(id) {
-        if (Hyprland.usingLua)
-            Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })")
-        else
-            Hyprland.dispatch("workspace " + id)
     }
 
     // --- Media ---
@@ -209,82 +196,11 @@ Item {
             anchors.centerIn: parent
             spacing: 12
 
-            // Workspace: núm chấm (như 3 style đầu) hoặc nút pill to (Style 4).
-            Row {
+            WorkspacePills {
+                theme: root.theme
+                numbered: root.buttonWs
+                large: true
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: root.buttonWs ? 3 : 0
-
-                Repeater {
-                    model: root.workspaceCount
-
-                    delegate: Item {
-                        id: wsSlot
-
-                        required property int index
-                        readonly property bool active: root.focusedWorkspace === index + 1
-                        readonly property bool hovered: wsArea.containsMouse
-
-                        width: root.buttonWs ? (active ? 24 : 18) : 8
-                        height: 20
-                        Behavior on width {
-                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                        }
-
-                        // Nút pill to: số workspace, pill active giãn rộng.
-                        Rectangle {
-                            visible: root.buttonWs
-                            anchors.centerIn: parent
-                            width: parent.width
-                            height: 18
-                            radius: 9
-                            color: wsSlot.active
-                                ? root.accentSoft
-                                : (wsSlot.hovered
-                                    ? root.buttonHover
-                                    : root.buttonBg)
-                            Behavior on color { ColorAnimation { duration: 140 } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: wsSlot.index + 1
-                                color: wsSlot.active
-                                    ? root.theme.colBg
-                                    : (wsSlot.hovered
-                                        ? root.theme.colFg
-                                        : root.theme.mixColor(root.theme.colFg,
-                                            root.theme.colMuted, 0.20))
-                                font.family: root.theme.fontFamily
-                                font.pixelSize: 9
-                                font.bold: true
-                            }
-                        }
-
-                        // Núm chấm: pill đứng cho workspace đang focus.
-                        Rectangle {
-                            visible: !root.buttonWs
-                            anchors.centerIn: parent
-                            width: wsSlot.active ? 5 : (wsSlot.hovered ? 4 : 3)
-                            height: wsSlot.active ? 14 : (wsSlot.hovered ? 6 : 3)
-                            radius: width / 2
-                            color: wsSlot.active
-                                ? root.accentSoft
-                                : (wsSlot.hovered
-                                    ? root.theme.colFg
-                                    : Qt.rgba(1, 1, 1, 0.30))
-                            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                            Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                            Behavior on color { ColorAnimation { duration: 140 } }
-                        }
-
-                        MouseArea {
-                            id: wsArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.focusWorkspace(wsSlot.index + 1)
-                        }
-                    }
-                }
             }
 
             // Media: bìa + tên/thời lượng + prev/pause/next.
@@ -631,24 +547,22 @@ Item {
             // Âm lượng: pill bo tròn giống nút slider trong ảnh; trái = mute, phải = Sound.
             Item {
                 id: volGroup
-                readonly property real padX: 8
+                readonly property real padX: 11
                 width: volRow.width + padX * 2
-                height: Math.max(18, volRow.height + 4)
+                height: Math.max(24, volRow.height + 8)
                 anchors.verticalCenter: parent.verticalCenter
 
                 Rectangle {
                     anchors.fill: parent
                     radius: height / 2
-                    color: volArea.containsMouse
-                        ? root.buttonHover
-                        : (root.frameOn ? root.buttonBg : "transparent")
+                    color: volArea.containsMouse ? root.buttonHover : root.buttonBg
                     Behavior on color { ColorAnimation { duration: 120 } }
                 }
 
                 Row {
                     id: volRow
                     anchors.centerIn: parent
-                    spacing: 5
+                    spacing: 6
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -663,7 +577,7 @@ Item {
                         text: root.cc.volMuted ? "0%" : (root.cc.volPct + "%")
                         color: root.theme.colFg
                         font.family: root.theme.fontFamily
-                        font.pixelSize: Math.max(8, Math.round(root.iconPx * 0.62))
+                        font.pixelSize: Math.max(9, Math.round(root.iconPx * 0.66))
                         font.bold: true
                     }
                 }
