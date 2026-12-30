@@ -47,7 +47,7 @@ PanelWindow {
 
     // Token màu bám theme hiện tại (không hardcode xanh của tác giả).
     readonly property color cardBg: root.theme.colSoft
-    readonly property color chipBg: root.theme.mixColor(root.theme.colSoft, root.theme.accent, 0.18)
+    readonly property color chipBg: root.theme.colRaised
     readonly property color railBg: root.theme.mixColor(root.theme.colBg,
         Qt.rgba(0, 0, 0, 1), root.theme.expressiveDark ? 0.22 : 0.06)
     readonly property color heroTop: root.theme.mixColor(root.theme.colSoft, root.theme.accent, 0.22)
@@ -601,7 +601,7 @@ PanelWindow {
             // Co theo nội dung trang (tối thiểu 340 để rail không chồng nút đóng,
             // tối đa panelH); reveal.height lo phần animation mượt.
             height: Math.max(390, Math.min(root.panelH, 122 + pageColumn.implicitHeight))
-            radius: root.theme.radiusLg
+            radius: 30
             color: root.theme.colBg
             border.width: root.exp ? 0 : 1
             border.color: root.theme.colBorder
@@ -623,7 +623,7 @@ PanelWindow {
             Rectangle {
                 id: rail
                 z: 4
-                width: 62
+                width: 68
                 height: parent.height
                 color: root.railBg
 
@@ -643,9 +643,9 @@ PanelWindow {
 
                     // Logo vuông bo tròn giống nút đầu rail của DarkShadowShell.
                     Rectangle {
-                        width: 36
-                        height: 36
-                        radius: 18
+                        width: 40
+                        height: 40
+                        radius: 20
                         color: root.theme.accent
 
                         Text {
@@ -653,7 +653,7 @@ PanelWindow {
                             text: "󰒓"
                             color: root.theme.onAccent
                             font.family: root.theme.fontFamily
-                            font.pixelSize: 17
+                            font.pixelSize: 19
                         }
                     }
 
@@ -672,14 +672,14 @@ PanelWindow {
                             readonly property bool active: root.page === modelData.key
                             readonly property bool hovered: navMouse.containsMouse
 
-                            width: 46
-                            height: 42
+                            width: 52
+                            height: 44
 
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: 42
-                                height: 42
-                                radius: 14
+                                width: 48
+                                height: 36
+                                radius: 18
                                 color: navItem.active
                                     ? root.theme.colAccentSoft
                                     : (navItem.hovered ? root.theme.colHover : "transparent")
@@ -693,7 +693,7 @@ PanelWindow {
                                         : (navItem.hovered
                                             ? root.theme.colFg : root.theme.colMuted)
                                     font.family: root.theme.fontFamily
-                                    font.pixelSize: 18
+                                    font.pixelSize: 20
                                     Behavior on color { ColorAnimation { duration: 130 } }
                                 }
                             }
@@ -737,9 +737,9 @@ PanelWindow {
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 16
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 42
-                    height: 42
-                    radius: 14
+                    width: 46
+                    height: 36
+                    radius: 18
                     color: railClose.containsMouse ? root.theme.colHover : "transparent"
 
                     Behavior on color { ColorAnimation { duration: 130 } }
@@ -780,7 +780,7 @@ PanelWindow {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    height: 64
+                    height: 72
 
                     Row {
                         anchors.left: parent.left
@@ -788,9 +788,9 @@ PanelWindow {
                         spacing: 12
 
                         Rectangle {
-                            width: 36
-                            height: 36
-                            radius: 18
+                            width: 40
+                            height: 40
+                            radius: 20
                             anchors.verticalCenter: parent.verticalCenter
                             color: backArea.containsMouse ? root.theme.colHover : root.cardBg
                             border.width: 1
@@ -803,7 +803,7 @@ PanelWindow {
                                 text: "󰁍"
                                 color: root.theme.colFg
                                 font.family: root.theme.fontFamily
-                                font.pixelSize: 16
+                                font.pixelSize: 18
                             }
 
                             MouseArea {
@@ -821,11 +821,11 @@ PanelWindow {
 
                             Text {
                                 text: root.t("CÀI ĐẶT", "SETTINGS")
-                                color: root.theme.colMuted
+                                color: root.theme.accent
                                 font.family: root.theme.fontFamily
-                                font.pixelSize: 8
+                                font.pixelSize: 11
                                 font.bold: true
-                                font.letterSpacing: 1.4
+                                font.letterSpacing: 0.8
                             }
 
                             Text {
@@ -834,8 +834,9 @@ PanelWindow {
                                     : root.pageTitle(root.page)
                                 color: root.theme.colFg
                                 font.family: root.theme.fontFamily
-                                font.pixelSize: 24
+                                font.pixelSize: 28
                                 font.bold: true
+                                font.letterSpacing: -0.4
                             }
                         }
                     }
@@ -845,9 +846,9 @@ PanelWindow {
                         id: searchPill
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 176
-                        height: 36
-                        radius: 18
+                        width: 196
+                        height: 40
+                        radius: 20
                         color: root.searchFocused
                             ? root.theme.mixColor(root.cardBg, root.theme.accent, 0.16)
                             : root.cardBg
@@ -869,7 +870,7 @@ PanelWindow {
                                 color: root.searchFocused
                                     ? root.theme.accent : root.theme.colMuted
                                 font.family: root.theme.fontFamily
-                                font.pixelSize: 14
+                                font.pixelSize: 15
                             }
 
                             TextInput {
@@ -881,7 +882,7 @@ PanelWindow {
                                 selectionColor: root.theme.accent
                                 selectedTextColor: root.theme.onAccent
                                 font.family: root.theme.fontFamily
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 verticalAlignment: TextInput.AlignVCenter
                                 clip: true
                                 selectByMouse: true
@@ -908,7 +909,7 @@ PanelWindow {
                             color: root.theme.colMuted
                             opacity: 0.75
                             font.family: root.theme.fontFamily
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                         }
                     }
                 }
@@ -995,9 +996,9 @@ PanelWindow {
                                     text: root.t("KẾT QUẢ", "RESULTS")
                                     color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
-                                    font.pixelSize: 9
+                                    font.pixelSize: 11
                                     font.bold: true
-                                    font.letterSpacing: 1.1
+                                    font.letterSpacing: 0.8
                                 }
 
                                 Repeater {
@@ -1114,9 +1115,9 @@ PanelWindow {
                                     text: root.theme.tr("sectionColors")
                                     color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
-                                    font.pixelSize: 9
+                                    font.pixelSize: 11
                                     font.bold: true
-                                    font.letterSpacing: 1
+                                    font.letterSpacing: 0.8
                                 }
 
                                 Row {
@@ -1127,7 +1128,7 @@ PanelWindow {
                                     Rectangle {
                                         width: (parent.width - 10) / 2
                                         height: 86
-                                        radius: 20
+                                        radius: 28
                                         color: colorsArea.containsMouse
                                             ? root.theme.colHover : root.cardBg
                                         border.width: 1
@@ -1205,7 +1206,7 @@ PanelWindow {
                                     Rectangle {
                                         width: (parent.width - 10) / 2
                                         height: 86
-                                        radius: 20
+                                        radius: 28
                                         color: wallpaperArea.containsMouse
                                             ? root.theme.colHover : root.cardBg
                                         border.width: 1
@@ -1291,9 +1292,9 @@ PanelWindow {
                                         text: root.theme.tr("sectionLanguage")
                                         color: root.theme.colMuted
                                         font.family: root.theme.fontFamily
-                                        font.pixelSize: 9
+                                        font.pixelSize: 11
                                         font.bold: true
-                                        font.letterSpacing: 1
+                                        font.letterSpacing: 0.8
                                     }
 
                                     Text {
@@ -1388,9 +1389,9 @@ PanelWindow {
                                     text: root.t("MẪU BAR", "BAR PRESETS")
                                     color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
-                                    font.pixelSize: 9
+                                    font.pixelSize: 11
                                     font.bold: true
-                                    font.letterSpacing: 1
+                                    font.letterSpacing: 0.8
                                 }
 
                                 Row {
@@ -1434,15 +1435,15 @@ PanelWindow {
                                     text: root.t("KÍCH THƯỚC BAR", "BAR SIZE")
                                     color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
-                                    font.pixelSize: 9
+                                    font.pixelSize: 11
                                     font.bold: true
-                                    font.letterSpacing: 1
+                                    font.letterSpacing: 0.8
                                 }
 
                                 Rectangle {
                                     width: parent.width
                                     height: sizeColumn.implicitHeight + 32
-                                    radius: 20
+                                    radius: 28
                                     color: root.exp ? root.theme.colWell : root.cardBg
                                     border.width: 1
                                     border.color: root.theme.colBorder
@@ -1507,8 +1508,8 @@ PanelWindow {
                                                     readonly property bool active: root.barSizeShown === modelData.px
 
                                                     width: (parent.width - 24) / 4
-                                                    height: 30
-                                                    radius: 15
+                                                    height: 36
+                                                    radius: 18
                                                     color: active
                                                         ? root.theme.accent
                                                         : (sizeChipArea.containsMouse
@@ -1557,15 +1558,15 @@ PanelWindow {
                                     text: "STYLE 4"
                                     color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
-                                    font.pixelSize: 9
+                                    font.pixelSize: 11
                                     font.bold: true
-                                    font.letterSpacing: 1
+                                    font.letterSpacing: 0.8
                                 }
 
                                 Rectangle {
                                     width: parent.width
                                     height: style4Column.implicitHeight + 32
-                                    radius: 20
+                                    radius: 28
                                     color: root.exp ? root.theme.colWell : root.cardBg
                                     border.width: 1
                                     border.color: root.theme.colBorder
@@ -1621,8 +1622,8 @@ PanelWindow {
                                                         === root.theme.style4FrameOn
 
                                                     width: (parent.width - 8) / 2
-                                                    height: 30
-                                                    radius: 15
+                                                    height: 36
+                                                    radius: 18
                                                     color: active
                                                         ? root.theme.accent
                                                         : (chipArea.containsMouse
@@ -1697,8 +1698,8 @@ PanelWindow {
                                                         === modelData.px
 
                                                     width: (parent.width - 24) / 4
-                                                    height: 30
-                                                    radius: 15
+                                                    height: 36
+                                                    radius: 18
                                                     color: active
                                                         ? root.theme.accent
                                                         : (chipArea.containsMouse
@@ -1773,8 +1774,8 @@ PanelWindow {
                                                         === modelData.value
 
                                                     width: (parent.width - 8) / 2
-                                                    height: 30
-                                                    radius: 15
+                                                    height: 36
+                                                    radius: 18
                                                     color: active
                                                         ? root.theme.accent
                                                         : (chipArea.containsMouse
@@ -1830,9 +1831,9 @@ PanelWindow {
                                     text: root.theme.tr("sectionNotifications")
                                     color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
-                                    font.pixelSize: 9
+                                    font.pixelSize: 11
                                     font.bold: true
-                                    font.letterSpacing: 1
+                                    font.letterSpacing: 0.8
                                 }
 
                                 Rectangle {
@@ -1845,7 +1846,7 @@ PanelWindow {
 
                                     width: parent.width
                                     height: 82
-                                    radius: 20
+                                    radius: 28
                                     color: dndArea.containsMouse
                                         ? (isOn
                                             ? root.theme.mixColor(root.chipBg, root.theme.accent, 0.12)
@@ -1960,7 +1961,7 @@ PanelWindow {
 
                                     width: parent.width
                                     height: 72
-                                    radius: 20
+                                    radius: 28
                                     color: clearCard.canClear && clearArea.containsMouse
                                         ? root.theme.colHover : root.cardBg
                                     border.width: 1
@@ -2076,9 +2077,9 @@ PanelWindow {
                                     text: root.theme.tr("sectionSystem")
                                     color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
-                                    font.pixelSize: 9
+                                    font.pixelSize: 11
                                     font.bold: true
-                                    font.letterSpacing: 1
+                                    font.letterSpacing: 0.8
                                 }
 
                                 Row {
@@ -2422,9 +2423,9 @@ PanelWindow {
                                     text: root.t("MÁY NÀY", "THIS COMPUTER")
                                     color: root.theme.colMuted
                                     font.family: root.theme.fontFamily
-                                    font.pixelSize: 9
+                                    font.pixelSize: 11
                                     font.bold: true
-                                    font.letterSpacing: 1.1
+                                    font.letterSpacing: 0.8
                                 }
 
                                 // Lưới thông tin máy 2 cột giống mục "This computer".

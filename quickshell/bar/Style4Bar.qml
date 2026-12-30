@@ -19,16 +19,21 @@ Item {
     readonly property color accentSoft: root.theme.mixColor(
         root.theme.colFg, root.theme.accent, 0.38)
     readonly property color sepColor: Qt.rgba(1, 1, 1, 0.14)
-    readonly property color buttonBg: Qt.rgba(1, 1, 1, 0.055)
-    readonly property color frameBg: Qt.rgba(1, 1, 1, 0.055)
-    readonly property color frameBorder: Qt.rgba(1, 1, 1, 0.075)
+    readonly property color buttonBg: root.theme.mixColor(
+        root.theme.expPanelBg, root.theme.colFg, 0.10)
+    readonly property color buttonHover: root.theme.mixColor(
+        root.theme.expPanelBg, root.theme.colFg, 0.20)
+    readonly property color frameBg: root.theme.mixColor(
+        root.theme.expPanelBg, root.theme.colFg, 0.06)
+    readonly property color frameBorder: root.theme.mixColor(
+        root.theme.expPanelBg, root.theme.colFg, 0.15)
 
     // Tuỳ chọn trong Settings → Bar style → Style 4.
     readonly property bool frameOn: root.theme.style4FrameOn
     readonly property int iconPx: root.theme.style4IconSize
     readonly property bool buttonWs: root.theme.style4WorkspaceMode === "button"
-    readonly property real frameH: Math.max(20, Math.min(root.height - 4,
-        root.iconPx + 8))
+    readonly property real frameH: Math.max(20, Math.min(root.height - 3,
+        root.iconPx + 14))
 
     // --- Đồng hồ / ngày ---
     property var now: new Date()
@@ -114,7 +119,7 @@ Item {
             anchors.fill: parent
             radius: width / 2
             color: mouse.containsMouse && btn.active
-                ? Qt.rgba(1, 1, 1, 0.13)
+                ? root.buttonHover
                 : root.buttonBg
             Behavior on color { ColorAnimation { duration: 120 } }
         }
@@ -154,7 +159,9 @@ Item {
             width: gb.box - 1
             height: gb.box - 1
             radius: width / 2
-            color: mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+            color: mouse.containsMouse
+                ? root.buttonHover
+                : (root.frameOn ? root.buttonBg : "transparent")
             Behavior on color { ColorAnimation { duration: 120 } }
         }
 
@@ -180,10 +187,10 @@ Item {
     Item {
         id: leftCluster
 
-        readonly property real padX: root.frameOn ? 8 : 0
+        readonly property real padX: root.frameOn ? 10 : 0
 
         anchors.left: parent.left
-        anchors.leftMargin: root.frameOn ? 14 : 18
+        anchors.leftMargin: root.frameOn ? 12 : 18
         anchors.verticalCenter: parent.verticalCenter
         width: leftGroup.width + padX * 2
         height: root.frameOn ? root.frameH : leftGroup.height
@@ -205,7 +212,7 @@ Item {
             // Workspace: núm chấm (như 3 style đầu) hoặc nút pill to (Style 4).
             Row {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: root.buttonWs ? 2 : 0
+                spacing: root.buttonWs ? 3 : 0
 
                 Repeater {
                     model: root.workspaceCount
@@ -217,7 +224,7 @@ Item {
                         readonly property bool active: root.focusedWorkspace === index + 1
                         readonly property bool hovered: wsArea.containsMouse
 
-                        width: root.buttonWs ? (active ? 22 : 16) : 8
+                        width: root.buttonWs ? (active ? 24 : 18) : 8
                         height: 20
                         Behavior on width {
                             NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
@@ -228,12 +235,12 @@ Item {
                             visible: root.buttonWs
                             anchors.centerIn: parent
                             width: parent.width
-                            height: 16
-                            radius: 8
+                            height: 18
+                            radius: 9
                             color: wsSlot.active
                                 ? root.accentSoft
                                 : (wsSlot.hovered
-                                    ? Qt.rgba(1, 1, 1, 0.13)
+                                    ? root.buttonHover
                                     : root.buttonBg)
                             Behavior on color { ColorAnimation { duration: 140 } }
 
@@ -247,7 +254,7 @@ Item {
                                         : root.theme.mixColor(root.theme.colFg,
                                             root.theme.colMuted, 0.20))
                                 font.family: root.theme.fontFamily
-                                font.pixelSize: 8
+                                font.pixelSize: 9
                                 font.bold: true
                             }
                         }
@@ -256,8 +263,8 @@ Item {
                         Rectangle {
                             visible: !root.buttonWs
                             anchors.centerIn: parent
-                            width: wsSlot.active ? 4 : (wsSlot.hovered ? 4 : 3)
-                            height: wsSlot.active ? 12 : (wsSlot.hovered ? 6 : 3)
+                            width: wsSlot.active ? 5 : (wsSlot.hovered ? 4 : 3)
+                            height: wsSlot.active ? 14 : (wsSlot.hovered ? 6 : 3)
                             radius: width / 2
                             color: wsSlot.active
                                 ? root.accentSoft
@@ -378,7 +385,7 @@ Item {
     Item {
         id: centerCluster
 
-        readonly property real padX: root.frameOn ? 8 : 0
+        readonly property real padX: root.frameOn ? 10 : 0
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
@@ -471,10 +478,10 @@ Item {
     Item {
         id: rightCluster
 
-        readonly property real padX: root.frameOn ? 8 : 0
+        readonly property real padX: root.frameOn ? 10 : 0
 
         anchors.right: parent.right
-        anchors.rightMargin: root.frameOn ? 10 : 8
+        anchors.rightMargin: root.frameOn ? 8 : 8
         anchors.verticalCenter: parent.verticalCenter
         width: rightGroup.width + padX * 2
         height: root.frameOn ? root.frameH : rightGroup.height
@@ -527,7 +534,9 @@ Item {
                     width: root.iconPx + 5
                     height: root.iconPx + 5
                     radius: width / 2
-                    color: ringArea.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                    color: ringArea.containsMouse
+                        ? root.buttonHover
+                        : (root.frameOn ? root.buttonBg : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
                 }
 
@@ -619,15 +628,26 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
             }
 
-            // Âm lượng: icon + phần trăm; trái = mute, phải = mở trang Sound.
+            // Âm lượng: pill bo tròn giống nút slider trong ảnh; trái = mute, phải = Sound.
             Item {
                 id: volGroup
-                width: volRow.width
-                height: volRow.height
+                readonly property real padX: 8
+                width: volRow.width + padX * 2
+                height: Math.max(18, volRow.height + 4)
                 anchors.verticalCenter: parent.verticalCenter
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: height / 2
+                    color: volArea.containsMouse
+                        ? root.buttonHover
+                        : (root.frameOn ? root.buttonBg : "transparent")
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
 
                 Row {
                     id: volRow
+                    anchors.centerIn: parent
                     spacing: 5
 
                     Text {
@@ -649,7 +669,9 @@ Item {
                 }
 
                 MouseArea {
+                    id: volArea
                     anchors.fill: parent
+                    hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
                     onClicked: function(mouse) {

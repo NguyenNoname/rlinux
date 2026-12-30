@@ -19,7 +19,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 18
+        radius: 22
         color: root.active
             ? root.theme.mixColor(root.theme.colWell, root.theme.accent, 0.16)
             : root.theme.colSoft
@@ -331,7 +331,7 @@ Item {
             }
         }
 
-        // ── Style 4: thanh mảnh full-width kiểu monolith ──────────────
+        // ── Style 4: thanh mảnh + capsule pill kiểu M3 Expressive ─────
         Rectangle {
             visible: root.style4
             x: 0
@@ -343,100 +343,134 @@ Item {
 
             Row {
                 anchors.left: parent.left
-                anchors.leftMargin: 6
+                anchors.leftMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
                 Rectangle {
-                    width: 2
-                    height: 8
-                    radius: 1
-                    color: root.theme.colFg
-                }
+                    width: 46
+                    height: 14
+                    radius: 7
+                    color: root.theme.mixColor(root.theme.colBg, root.theme.colFg, 0.14)
 
-                Repeater {
-                    model: 5
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 2
 
-                    delegate: Rectangle {
-                        width: 2
-                        height: 2
-                        radius: 1
-                        color: root.theme.colMuted
-                        opacity: 0.6
-                        anchors.verticalCenter: parent.verticalCenter
+                        Rectangle {
+                            width: 10
+                            height: 8
+                            radius: 4
+                            color: root.theme.colAccentSoft
+                        }
+
+                        Repeater {
+                            model: 3
+
+                            delegate: Rectangle {
+                                width: 3
+                                height: 3
+                                radius: 1.5
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: root.theme.colMuted
+                                opacity: 0.7
+                            }
+                        }
+
+                        Rectangle {
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: root.theme.colBlue
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
                 }
 
                 Rectangle {
-                    width: 7
-                    height: 7
-                    radius: 2
-                    color: root.theme.mixColor(root.theme.colSoft,
-                        root.theme.colBlue, 0.45)
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                Rectangle {
-                    width: 16
+                    width: 14
                     height: 3
                     radius: 1.5
-                    color: root.theme.colMuted
-                    opacity: 0.7
                     anchors.verticalCenter: parent.verticalCenter
+                    color: root.theme.colMuted
+                    opacity: 0.6
                 }
             }
 
-            Row {
-                anchors.centerIn: parent
-                spacing: 3
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+                width: 32
+                height: 14
+                radius: 7
+                color: root.theme.mixColor(root.theme.colBg, root.theme.colFg, 0.14)
 
-                Rectangle {
-                    width: 10
-                    height: 6
-                    radius: 2
-                    color: root.theme.colFg
-                    opacity: 0.85
-                }
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 2
 
-                Rectangle {
-                    width: 6
-                    height: 5
-                    radius: 1.5
-                    color: root.theme.accent
-                }
+                    Rectangle {
+                        width: 8
+                        height: 5
+                        radius: 1.5
+                        color: root.theme.colFg
+                        opacity: 0.85
+                    }
 
-                Rectangle {
-                    width: 5
-                    height: 5
-                    radius: 2.5
-                    color: root.theme.colBlue
+                    Rectangle {
+                        width: 5
+                        height: 4
+                        radius: 1.5
+                        color: root.theme.accent
+                    }
+
+                    Rectangle {
+                        width: 4
+                        height: 4
+                        radius: 2
+                        color: root.theme.colBlue
+                    }
                 }
             }
 
             Row {
                 anchors.right: parent.right
-                anchors.rightMargin: 6
+                anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-
-                Repeater {
-                    model: 4
-
-                    delegate: Rectangle {
-                        width: 4
-                        height: 4
-                        radius: 2
-                        color: root.theme.colMuted
-                        opacity: 0.8
-                    }
-                }
+                spacing: 4
 
                 Rectangle {
-                    width: 10
-                    height: 3
-                    radius: 1.5
-                    color: root.theme.accent
-                    opacity: 0.85
+                    width: 44
+                    height: 14
+                    radius: 7
+                    color: root.theme.mixColor(root.theme.colBg, root.theme.colFg, 0.14)
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 2
+
+                        Repeater {
+                            model: 4
+
+                            delegate: Rectangle {
+                                width: 4
+                                height: 4
+                                radius: 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: root.theme.colMuted
+                                opacity: 0.8
+                            }
+                        }
+
+                        Rectangle {
+                            width: 8
+                            height: 4
+                            radius: 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: root.theme.accent
+                            opacity: 0.85
+                        }
+                    }
                 }
             }
         }
