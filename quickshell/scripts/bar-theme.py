@@ -278,6 +278,21 @@ def normalize_state(raw: dict | None) -> dict:
     if bar_height < 22 or bar_height > 64:
         bar_height = 0
 
+    style4_frame = data.get("style4Frame")
+    if style4_frame not in ("on", "off"):
+        style4_frame = "on"
+
+    try:
+        style4_icons = int(data.get("style4Icons") or 0)
+    except (TypeError, ValueError):
+        style4_icons = 0
+    if style4_icons < 12 or style4_icons > 22:
+        style4_icons = 16
+
+    style4_workspace = data.get("style4Workspace")
+    if style4_workspace not in ("knob", "button"):
+        style4_workspace = "button"
+
     return {
         "schema": SCHEMA,
         "mode": mode,
@@ -295,6 +310,9 @@ def normalize_state(raw: dict | None) -> dict:
         "barBg": bar_bg,
         "barHeight": bar_height,
         "barPreset": bar_preset,
+        "style4Frame": style4_frame,
+        "style4Icons": style4_icons,
+        "style4Workspace": style4_workspace,
         "style": "expressive",
     }
 
@@ -550,6 +568,34 @@ def cmd_set_bar_height(value: str) -> None:
     write_state(state)
 
 
+def cmd_set_style4_frame(mode: str) -> None:
+    if mode not in ("on", "off"):
+        fail("style4 frame must be on or off", 2)
+    state = read_state()
+    state["style4Frame"] = mode
+    write_state(state)
+
+
+def cmd_set_style4_icons(value: str) -> None:
+    try:
+        size = int(value)
+    except (TypeError, ValueError):
+        fail("style4 icon size must be a number between 12 and 22", 2)
+    if size < 12 or size > 22:
+        fail("style4 icon size must be between 12 and 22", 2)
+    state = read_state()
+    state["style4Icons"] = size
+    write_state(state)
+
+
+def cmd_set_style4_workspace(mode: str) -> None:
+    if mode not in ("knob", "button"):
+        fail("style4 workspace style must be knob or button", 2)
+    state = read_state()
+    state["style4Workspace"] = mode
+    write_state(state)
+
+
 def cmd_palette(image: str) -> None:
     wallpaper = Path(image).expanduser().resolve()
     if not wallpaper.is_file():
@@ -571,7 +617,8 @@ def main() -> None:
             "usage: bar-theme.py "
             "{init|extract|status|palette|set-theme|set-theme-accent|"
             "set-wallpaper-accent|set-custom-accent|set-mode|set-accent|"
-            "set-bar-bg|set-bar-preset|set-bar-height|auto|custom-from-wallpaper} ...",
+            "set-bar-bg|set-bar-preset|set-bar-height|set-style4-frame|"
+            "set-style4-icons|set-style4-workspace|auto|custom-from-wallpaper} ...",
             2,
         )
 
@@ -616,6 +663,18 @@ def main() -> None:
         if not argument:
             fail("set-bar-height needs a number between 22 and 64", 2)
         cmd_set_bar_height(argument)
+    elif command == "set-style4-frame":
+        if not argument:
+            fail("set-style4-frame needs on or off", 2)
+        cmd_set_style4_frame(argument)
+    elif command == "set-style4-icons":
+        if not argument:
+            fail("set-style4-icons needs a number between 12 and 22", 2)
+        cmd_set_style4_icons(argument)
+    elif command == "set-style4-workspace":
+        if not argument:
+            fail("set-style4-workspace needs knob or button", 2)
+        cmd_set_style4_workspace(argument)
     elif command == "auto":
         cmd_auto()
     elif command == "custom-from-wallpaper":

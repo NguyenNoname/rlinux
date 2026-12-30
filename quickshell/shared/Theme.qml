@@ -433,6 +433,16 @@ QtObject {
         if (isNaN(barHeight) || barHeight < 22 || barHeight > 64)
             barHeight = 0
 
+        var style4Frame = data.style4Frame
+        if (style4Frame !== "on" && style4Frame !== "off")
+            style4Frame = "on"
+        var style4Icons = parseInt(data.style4Icons)
+        if (isNaN(style4Icons) || style4Icons < 12 || style4Icons > 22)
+            style4Icons = 16
+        var style4Workspace = data.style4Workspace
+        if (style4Workspace !== "knob" && style4Workspace !== "button")
+            style4Workspace = "button"
+
         return {
             "schema": 2,
             "mode": mode,
@@ -449,6 +459,9 @@ QtObject {
             "barBg": barBg,
             "barHeight": barHeight,
             "barPreset": barPreset,
+            "style4Frame": style4Frame,
+            "style4Icons": style4Icons,
+            "style4Workspace": style4Workspace,
             "style": "expressive"
         }
     }
@@ -524,6 +537,15 @@ QtObject {
     readonly property int barH: barHeightSetting
     readonly property int ear: Math.max(12, Math.round(barH / 2))
     readonly property int barBottomRadius: Math.round(barH / 2)
+
+    // Tuỳ chọn riêng cho Style 4: khung bo, cỡ icon, kiểu workspace.
+    readonly property bool style4FrameOn: themeState.style4Frame !== "off"
+    readonly property int style4IconSize: {
+        var v = parseInt(themeState.style4Icons)
+        return (v >= 12 && v <= 22) ? v : 16
+    }
+    readonly property string style4WorkspaceMode: themeState.style4Workspace === "knob"
+        ? "knob" : "button"
 
     // --- Bảng màu ---
     // Chế độ "đen mặc định" (#000000): nền đen thuần, card xám than trung tính,

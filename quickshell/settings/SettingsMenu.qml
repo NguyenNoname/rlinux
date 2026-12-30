@@ -401,6 +401,32 @@ PanelWindow {
         runCtl(["set-bar-height", String(root.barSizeTarget)])
     }
 
+    function setStyle4Frame(mode) {
+        if (busy || (mode !== "on" && mode !== "off"))
+            return
+        if ((mode === "on") === root.theme.style4FrameOn)
+            return
+        runCtl(["set-style4-frame", mode])
+    }
+
+    function setStyle4Icons(px) {
+        var v = Math.round(Number(px))
+        if (busy || isNaN(v))
+            return
+        v = Math.max(12, Math.min(22, v))
+        if (v === root.theme.style4IconSize)
+            return
+        runCtl(["set-style4-icons", String(v)])
+    }
+
+    function setStyle4Workspace(mode) {
+        if (busy || (mode !== "knob" && mode !== "button"))
+            return
+        if (mode === root.theme.style4WorkspaceMode)
+            return
+        runCtl(["set-style4-workspace", mode])
+    }
+
     function setLanguage(code) {
         root.theme.setLanguage(code)
     }
@@ -472,6 +498,9 @@ PanelWindow {
         function setBarPreset(preset: string): void { root.setBarPreset(preset) }
         function setBarBg(mode: string): void { root.setBarBg(mode) }
         function setBarHeight(px: string): void { root.setBarHeight(parseInt(px)) }
+        function setStyle4Frame(mode: string): void { root.setStyle4Frame(mode) }
+        function setStyle4Icons(px: string): void { root.setStyle4Icons(parseInt(px)) }
+        function setStyle4Workspace(mode: string): void { root.setStyle4Workspace(mode) }
     }
 
     Process {
@@ -1517,6 +1546,271 @@ PanelWindow {
                                             wrapMode: Text.WordWrap
                                             text: root.t("Kéo để đổi chiều cao bar (22–64 px). Thay đổi áp dụng ngay.",
                                                 "Drag to resize the bar (22–64 px). Changes apply instantly.")
+                                            color: root.theme.colMuted
+                                            font.family: root.theme.fontFamily
+                                            font.pixelSize: 9
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: "STYLE 4"
+                                    color: root.theme.colMuted
+                                    font.family: root.theme.fontFamily
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.letterSpacing: 1
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: style4Column.implicitHeight + 32
+                                    radius: 20
+                                    color: root.exp ? root.theme.colWell : root.cardBg
+                                    border.width: 1
+                                    border.color: root.theme.colBorder
+
+                                    Column {
+                                        id: style4Column
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.margins: 16
+                                        spacing: 10
+
+                                        Item {
+                                            width: parent.width
+                                            height: 18
+
+                                            Text {
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.t("Khung bo nhóm", "Group frames")
+                                                color: root.theme.colFg
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 13
+                                                font.bold: true
+                                            }
+
+                                            Text {
+                                                anchors.right: parent.right
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.theme.style4FrameOn
+                                                    ? root.t("Bật", "On")
+                                                    : root.t("Tắt", "Off")
+                                                color: root.theme.accent
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        Row {
+                                            width: parent.width
+                                            spacing: 8
+
+                                            Repeater {
+                                                model: [
+                                                    { "value": "off", "vi": "Tắt", "en": "Off" },
+                                                    { "value": "on", "vi": "Khung bo", "en": "Capsule" }
+                                                ]
+
+                                                delegate: Rectangle {
+                                                    required property var modelData
+                                                    readonly property bool active: (modelData.value === "on")
+                                                        === root.theme.style4FrameOn
+
+                                                    width: (parent.width - 8) / 2
+                                                    height: 30
+                                                    radius: 15
+                                                    color: active
+                                                        ? root.theme.accent
+                                                        : (chipArea.containsMouse
+                                                            ? root.theme.colHover
+                                                            : root.chipBg)
+                                                    border.width: active ? 0 : 1
+                                                    border.color: root.theme.colBorder
+                                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: root.t(modelData.vi, modelData.en)
+                                                        color: active
+                                                            ? root.theme.onAccent
+                                                            : root.theme.colFg
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.bold: true
+                                                    }
+
+                                                    MouseArea {
+                                                        id: chipArea
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.setStyle4Frame(modelData.value)
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Item {
+                                            width: parent.width
+                                            height: 18
+
+                                            Text {
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.t("Cỡ icon", "Icon size")
+                                                color: root.theme.colFg
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 13
+                                                font.bold: true
+                                            }
+
+                                            Text {
+                                                anchors.right: parent.right
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.theme.style4IconSize + " px"
+                                                color: root.theme.accent
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        Row {
+                                            width: parent.width
+                                            spacing: 8
+
+                                            Repeater {
+                                                model: [
+                                                    { "px": 14, "vi": "Nhỏ", "en": "Small" },
+                                                    { "px": 16, "vi": "Vừa", "en": "Medium" },
+                                                    { "px": 18, "vi": "Lớn", "en": "Large" },
+                                                    { "px": 20, "vi": "Đại", "en": "XL" }
+                                                ]
+
+                                                delegate: Rectangle {
+                                                    required property var modelData
+                                                    readonly property bool active: root.theme.style4IconSize
+                                                        === modelData.px
+
+                                                    width: (parent.width - 24) / 4
+                                                    height: 30
+                                                    radius: 15
+                                                    color: active
+                                                        ? root.theme.accent
+                                                        : (chipArea.containsMouse
+                                                            ? root.theme.colHover
+                                                            : root.chipBg)
+                                                    border.width: active ? 0 : 1
+                                                    border.color: root.theme.colBorder
+                                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: root.t(modelData.vi, modelData.en)
+                                                        color: active
+                                                            ? root.theme.onAccent
+                                                            : root.theme.colFg
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.bold: true
+                                                    }
+
+                                                    MouseArea {
+                                                        id: chipArea
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.setStyle4Icons(modelData.px)
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Item {
+                                            width: parent.width
+                                            height: 18
+
+                                            Text {
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.t("Workspace pill", "Workspace pills")
+                                                color: root.theme.colFg
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 13
+                                                font.bold: true
+                                            }
+
+                                            Text {
+                                                anchors.right: parent.right
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.theme.style4WorkspaceMode === "knob"
+                                                    ? root.t("Núm", "Knob")
+                                                    : root.t("Nút", "Button")
+                                                color: root.theme.accent
+                                                font.family: root.theme.fontFamily
+                                                font.pixelSize: 12
+                                                font.bold: true
+                                            }
+                                        }
+
+                                        Row {
+                                            width: parent.width
+                                            spacing: 8
+
+                                            Repeater {
+                                                model: [
+                                                    { "value": "knob", "vi": "Núm (chấm)", "en": "Knob (dots)" },
+                                                    { "value": "button", "vi": "Nút (pill to)", "en": "Button (big pill)" }
+                                                ]
+
+                                                delegate: Rectangle {
+                                                    required property var modelData
+                                                    readonly property bool active: root.theme.style4WorkspaceMode
+                                                        === modelData.value
+
+                                                    width: (parent.width - 8) / 2
+                                                    height: 30
+                                                    radius: 15
+                                                    color: active
+                                                        ? root.theme.accent
+                                                        : (chipArea.containsMouse
+                                                            ? root.theme.colHover
+                                                            : root.chipBg)
+                                                    border.width: active ? 0 : 1
+                                                    border.color: root.theme.colBorder
+                                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: root.t(modelData.vi, modelData.en)
+                                                        color: active
+                                                            ? root.theme.onAccent
+                                                            : root.theme.colFg
+                                                        font.family: root.theme.fontFamily
+                                                        font.pixelSize: 10
+                                                        font.bold: true
+                                                    }
+
+                                                    MouseArea {
+                                                        id: chipArea
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.setStyle4Workspace(modelData.value)
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
+                                            text: root.t("Khung bo, cỡ icon và kiểu workspace chỉ áp dụng cho Style 4.",
+                                                "Group frames, icon size and workspace style apply to Style 4 only.")
                                             color: root.theme.colMuted
                                             font.family: root.theme.fontFamily
                                             font.pixelSize: 9
