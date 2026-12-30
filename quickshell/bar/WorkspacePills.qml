@@ -9,7 +9,6 @@ Row {
 
     required property var theme
     property bool numbered: false
-    property bool large: false
 
     readonly property int focusedId: Hyprland.focusedWorkspace?.id ?? 0
 
@@ -35,14 +34,11 @@ Row {
         return out
     }
 
-    readonly property int idleW: root.large ? 14 : 12
-    readonly property int hoverW: root.large ? 22 : 18
-    readonly property int activeW: root.large ? 34 : 26
-    readonly property int itemGap: root.large ? 6 : 5
-    readonly property int rowH: root.large ? 26 : 22
-    readonly property int tile: root.large
-        ? Math.max(22, Math.min(26, root.theme.barH - 10))
-        : Math.max(18, Math.min(22, root.theme.barH - 14))
+    readonly property int idleW: 12
+    readonly property int hoverW: 18
+    readonly property int activeW: 26
+    readonly property int itemGap: 5
+    readonly property int tile: Math.max(18, Math.min(22, root.theme.barH - 14))
 
     // Rộng cố định theo số workspace đang hiện, dư 6px cho hover ở dạng chấm,
     // để đổi workspace không làm pill của bar co giãn.
@@ -53,7 +49,7 @@ Row {
             + (root.hoverW - root.idleW)
 
     width: root.wsRowW
-    height: root.numbered ? root.tile : root.rowH
+    height: root.numbered ? root.tile : 22
     spacing: root.itemGap
 
     function focusWorkspace(id) {
@@ -75,7 +71,7 @@ Row {
             width: root.numbered
                 ? root.tile
                 : (ws.act ? root.activeW : (wsArea.containsMouse ? root.hoverW : root.idleW))
-            height: root.numbered ? root.tile : root.rowH
+            height: root.numbered ? root.tile : 22
             transformOrigin: Item.Center
             scale: wsArea.pressed ? 0.92 : 1
 
@@ -128,9 +124,9 @@ Row {
                 visible: !root.numbered
                 anchors.centerIn: parent
                 width: parent.width
-                height: root.large
-                    ? (ws.act ? 16 : 10)
-                    : (root.theme.expressiveStyle ? (ws.act ? 14 : 9) : 12)
+                height: root.theme.expressiveStyle
+                    ? (ws.act ? 14 : 9)
+                    : 12
                 radius: height / 2
                 color: ws.act
                     ? root.theme.colTeal
