@@ -15,9 +15,12 @@ PanelWindow {
 
     readonly property alias controlCenter: ccPanel
     readonly property bool ccOpen: ccPanel.isOpen
-    // 3 kiểu bar: old (bar cũ của user), island (mẫu 1), utility (mẫu 2).
+    // 4 kiểu bar: old (bar cũ của user), island (mẫu 1), utility (mẫu 2),
+    // style4 (thanh mảnh full-width kiểu monolith).
     readonly property string preset: theme.barPresetMode
     readonly property bool utilityPreset: preset === "utility"
+    readonly property bool style4Preset: preset === "style4"
+    readonly property bool fullWidthPreset: utilityPreset || style4Preset
 
     // Đổi kiểu bar: bar mới trượt/nhích nhẹ + mờ dần vào, bề rộng pill morph mượt.
     onPresetChanged: {
@@ -41,7 +44,7 @@ PanelWindow {
 
     exclusiveZone: theme.barH
     implicitHeight: Math.max(560, theme.barH + ccPanel.implicitHeight + 24)
-    implicitWidth: utilityPreset
+    implicitWidth: fullWidthPreset
         ? (win.screen ? win.screen.width : 1920)
         : Math.max(540, pill.expandedW + 40)
     color: "transparent"
@@ -79,15 +82,29 @@ PanelWindow {
         }
     }
 
+    Component {
+        id: style4BarComponent
+        Style4Bar {
+            theme: win.theme
+            cc: ccPanel
+            notifManager: win.notifManager
+            launcher: win.launcher
+            themeMenu: win.themeMenu
+            settingsMenu: win.settingsMenu
+        }
+    }
+
     // --- Khung xương Shape kiểu doiz: biến đổi mượt từ Bar -> Control Center ---
     Item {
         id: pill
 
-        property real collapsedW: win.utilityPreset
-            ? Math.min(win.screen ? win.screen.width - 20 : 1900,
-                Math.max(520, utilityBarLoader.item
-                    ? utilityBarLoader.item.idealWidth : 980))
-            : Math.max(196, compactContent.implicitWidth + 30 + 2 * win.theme.ear)
+        property real collapsedW: win.style4Preset
+            ? (win.screen ? win.screen.width : 1920)
+            : (win.utilityPreset
+                ? Math.min(win.screen ? win.screen.width - 20 : 1900,
+                    Math.max(520, utilityBarLoader.item
+                        ? utilityBarLoader.item.idealWidth : 980))
+                : Math.max(196, compactContent.implicitWidth + 30 + 2 * win.theme.ear))
         // Đổi presets: pill co/giãn mượt thay vì nhảy bề rộng đột ngột.
         Behavior on collapsedW {
             NumberAnimation {
@@ -121,7 +138,11 @@ PanelWindow {
 
         property real w: collapsedW + (expandedW - collapsedW) * openT
         property real h: win.theme.barH + Math.max(0, desiredOpenH - win.theme.barH) * openT
-        property real topRadius: win.theme.ear
+        // style4: bar phẳng sát mép trên, chỉ bo góc khi morph sang CC.
+        property real topRadius: win.theme.ear * (win.style4Preset ? openT : 1)
+        property real bottomRadius: win.style4Preset
+            ? win.theme.barBottomRadius * openT
+            : win.theme.barBottomRadius
 
         width: w
         height: h
@@ -149,20 +170,20 @@ PanelWindow {
                     radiusY: pill.topRadius
                     direction: PathArc.Counterclockwise
                 }
-                PathLine { x: pill.w - pill.topRadius; y: pill.h - win.theme.barBottomRadius }
+                PathLine { x: pill.w - pill.topRadius; y: pill.h - pill.bottomRadius }
                 PathArc {
-                    x: pill.w - pill.topRadius - win.theme.barBottomRadius
+                    x: pill.w - pill.topRadius - pill.bottomRadius
                     y: pill.h
-                    radiusX: win.theme.barBottomRadius
-                    radiusY: win.theme.barBottomRadius
+                    radiusX: pill.bottomRadius
+                    radiusY: pill.bottomRadius
                     direction: PathArc.Clockwise
                 }
-                PathLine { x: pill.topRadius + win.theme.barBottomRadius; y: pill.h }
+                PathLine { x: pill.topRadius + pill.bottomRadius; y: pill.h }
                 PathArc {
                     x: pill.topRadius
-                    y: pill.h - win.theme.barBottomRadius
-                    radiusX: win.theme.barBottomRadius
-                    radiusY: win.theme.barBottomRadius
+                    y: pill.h - pill.bottomRadius
+                    radiusX: pill.bottomRadius
+                    radiusY: pill.bottomRadius
                     direction: PathArc.Clockwise
                 }
                 PathLine { x: pill.topRadius; y: pill.topRadius }
@@ -181,7 +202,7 @@ PanelWindow {
         Row {
             id: compactContent
 
-            visible: !win.utilityPreset
+            visible: !win.fullWidthPreset
             x: (Math.min(pill.w, pill.collapsedW) - width) / 2
             y: Math.round((win.theme.barH - height) / 2) - (1 - pill.enterT) * 5
             transformOrigin: Item.Center
@@ -194,7 +215,7 @@ PanelWindow {
 
             // Chỉ 1 bar sống tại một thời điểm để cava không chạy trùng 2 process.
             Loader {
-                active: !win.utilityPreset
+                active: !win.fullWidthPreset
                 sourceComponent: win.preset === "old" ? oldBarComponent : islandBarComponent
             }
         }
@@ -221,6 +242,27 @@ PanelWindow {
                 anchors.fill: parent
                 active: win.utilityPreset
                 sourceComponent: utilityBarComponent
+            }
+        }
+
+        // Style 4: full-width, nội dung 3 cụm trái/giữa/phải.
+        Item {
+            id: style4Content
+
+            visible: win.style4Preset
+            x: 0
+            y: 0
+            width: pill.w
+            height: win.theme.barH
+            opacity: (win.ccOpen
+                ? Math.max(0, 1 - pill.openT * 8)
+                : Math.max(0, 1 - pill.openT * 6)) * pill.enterT
+            enabled: opacity > 0.05
+
+            Loader {
+                anchors.fill: parent
+                active: win.style4Preset
+                sourceComponent: style4BarComponent
             }
         }
 

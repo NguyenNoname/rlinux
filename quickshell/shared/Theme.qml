@@ -422,13 +422,15 @@ QtObject {
         if (barBg !== "default" && barBg !== "theme")
             barBg = "default"
 
-        // 3 kiểu bar: old (bar cũ của user), island (mẫu 1), utility (mẫu 2).
+        // 4 kiểu bar: old (bar cũ của user), island (mẫu 1), utility (mẫu 2),
+        // style4 (thanh mảnh kiểu monolith).
         var barPreset = data.barPreset
-        if (barPreset !== "old" && barPreset !== "island" && barPreset !== "utility")
+        if (barPreset !== "old" && barPreset !== "island"
+                && barPreset !== "utility" && barPreset !== "style4")
             barPreset = "old"
 
         var barHeight = parseInt(data.barHeight)
-        if (isNaN(barHeight) || barHeight < 30 || barHeight > 64)
+        if (isNaN(barHeight) || barHeight < 22 || barHeight > 64)
             barHeight = 0
 
         return {
@@ -508,12 +510,15 @@ QtObject {
     // Tương thích tên cũ dùng ở vài component.
     readonly property bool pickerMode: mode === "wallpaper"
 
-    // barHeight trong state cho phép chỉnh 30–64px từ Settings → Kiểu bar.
-    // Chưa chỉnh (0): bar cũ / Island 40px, Utility mảnh hơn 34px.
-    readonly property int defaultBarH: barPresetMode === "utility" ? 34 : 40
+    // Chưa chỉnh (0): bar cũ / Island 40px, Utility 34px, Style 4 mảnh 24px.
+    readonly property int defaultBarH: barPresetMode === "utility"
+        ? 34
+        : (barPresetMode === "style4" ? 24 : 40)
+
+    // barHeight trong state cho phép chỉnh 22–64px từ Settings → Kiểu bar.
     readonly property int barHeightSetting: {
         var v = themeState.barHeight
-        return (typeof v === "number" && v >= 30 && v <= 64)
+        return (typeof v === "number" && v >= 22 && v <= 64)
             ? Math.round(v) : defaultBarH
     }
     readonly property int barH: barHeightSetting

@@ -1,6 +1,6 @@
 import QtQuick
 
-// Thẻ chọn mẫu thanh bar (Old / Island / Utility) trong Settings → Kiểu bar.
+// Thẻ chọn mẫu thanh bar (Old / Island / Utility / Style 4) trong Settings → Kiểu bar.
 Item {
     id: root
 
@@ -15,6 +15,7 @@ Item {
     readonly property bool old: mode === "old"
     readonly property bool island: mode === "island"
     readonly property bool utility: mode === "utility"
+    readonly property bool style4: mode === "style4"
 
     Rectangle {
         anchors.fill: parent
@@ -329,6 +330,116 @@ Item {
                 }
             }
         }
+
+        // ── Style 4: thanh mảnh full-width kiểu monolith ──────────────
+        Rectangle {
+            visible: root.style4
+            x: 0
+            y: 10
+            width: parent.width
+            height: 18
+            radius: 0
+            color: root.theme.colBg
+
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+
+                Rectangle {
+                    width: 2
+                    height: 8
+                    radius: 1
+                    color: root.theme.colFg
+                }
+
+                Repeater {
+                    model: 5
+
+                    delegate: Rectangle {
+                        width: 2
+                        height: 2
+                        radius: 1
+                        color: root.theme.colMuted
+                        opacity: 0.6
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                Rectangle {
+                    width: 7
+                    height: 7
+                    radius: 2
+                    color: root.theme.mixColor(root.theme.colSoft,
+                        root.theme.colBlue, 0.45)
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Rectangle {
+                    width: 16
+                    height: 3
+                    radius: 1.5
+                    color: root.theme.colMuted
+                    opacity: 0.7
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
+            Row {
+                anchors.centerIn: parent
+                spacing: 3
+
+                Rectangle {
+                    width: 10
+                    height: 6
+                    radius: 2
+                    color: root.theme.colFg
+                    opacity: 0.85
+                }
+
+                Rectangle {
+                    width: 6
+                    height: 5
+                    radius: 1.5
+                    color: root.theme.accent
+                }
+
+                Rectangle {
+                    width: 5
+                    height: 5
+                    radius: 2.5
+                    color: root.theme.colBlue
+                }
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+
+                Repeater {
+                    model: 4
+
+                    delegate: Rectangle {
+                        width: 4
+                        height: 4
+                        radius: 2
+                        color: root.theme.colMuted
+                        opacity: 0.8
+                    }
+                }
+
+                Rectangle {
+                    width: 10
+                    height: 3
+                    radius: 1.5
+                    color: root.theme.accent
+                    opacity: 0.85
+                }
+            }
+        }
     }
 
     Column {
@@ -354,7 +465,9 @@ Item {
             Text {
                 text: root.old
                     ? (root.theme.language === "vi" ? "Bar cũ" : "Original")
-                    : (root.island ? "Island" : "Utility")
+                    : (root.island
+                        ? "Island"
+                        : (root.utility ? "Utility" : "Style 4"))
                 color: root.theme.colFg
                 font.family: root.theme.fontFamily
                 font.pixelSize: 12
@@ -373,9 +486,13 @@ Item {
                     ? (root.theme.language === "vi"
                         ? "Đảo gọn · giờ, workspace, status"
                         : "Island · clock, workspaces, status")
-                    : (root.theme.language === "vi"
-                        ? "Full-width · workspace, giờ, cava, thời tiết, stats"
-                        : "Full-width · workspaces, clock, cava, weather, stats"))
+                    : (root.utility
+                        ? (root.theme.language === "vi"
+                            ? "Full-width · workspace, giờ, cava, thời tiết, stats"
+                            : "Full-width · workspaces, clock, cava, weather, stats")
+                        : (root.theme.language === "vi"
+                            ? "Mảnh · media, stats, giờ, ngày, thời tiết"
+                            : "Slim · media, stats, clock, weather")))
             color: root.theme.colMuted
             font.family: root.theme.fontFamily
             font.pixelSize: 8

@@ -268,14 +268,14 @@ def normalize_state(raw: dict | None) -> dict:
         bar_bg = "default"
 
     bar_preset = data.get("barPreset")
-    if bar_preset not in ("old", "island", "utility"):
+    if bar_preset not in ("old", "island", "utility", "style4"):
         bar_preset = "old"
 
     try:
         bar_height = int(data.get("barHeight") or 0)
     except (TypeError, ValueError):
         bar_height = 0
-    if bar_height < 30 or bar_height > 64:
+    if bar_height < 22 or bar_height > 64:
         bar_height = 0
 
     return {
@@ -529,10 +529,12 @@ def cmd_set_bar_bg(mode: str) -> None:
 
 
 def cmd_set_bar_preset(preset: str) -> None:
-    if preset not in ("old", "island", "utility"):
-        fail("bar preset must be old, island or utility", 2)
+    if preset not in ("old", "island", "utility", "style4"):
+        fail("bar preset must be old, island, utility or style4", 2)
     state = read_state()
     state["barPreset"] = preset
+    if preset == "style4":
+        state["barHeight"] = 24
     write_state(state)
 
 
@@ -540,9 +542,9 @@ def cmd_set_bar_height(value: str) -> None:
     try:
         height = int(value)
     except (TypeError, ValueError):
-        fail("bar height must be a number between 30 and 64", 2)
-    if height < 30 or height > 64:
-        fail("bar height must be between 30 and 64", 2)
+        fail("bar height must be a number between 22 and 64", 2)
+    if height < 22 or height > 64:
+        fail("bar height must be between 22 and 64", 2)
     state = read_state()
     state["barHeight"] = height
     write_state(state)
@@ -608,11 +610,11 @@ def main() -> None:
         cmd_set_bar_bg(argument)
     elif command == "set-bar-preset":
         if not argument:
-            fail("set-bar-preset needs old, island or utility", 2)
+            fail("set-bar-preset needs old, island, utility or style4", 2)
         cmd_set_bar_preset(argument)
     elif command == "set-bar-height":
         if not argument:
-            fail("set-bar-height needs a number between 30 and 64", 2)
+            fail("set-bar-height needs a number between 22 and 64", 2)
         cmd_set_bar_height(argument)
     elif command == "auto":
         cmd_auto()

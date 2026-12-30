@@ -77,7 +77,9 @@ PanelWindow {
         ? "Island"
         : (root.theme.barPresetMode === "utility"
             ? "Utility"
-            : root.t("Bar cũ", "Original"))
+            : (root.theme.barPresetMode === "style4"
+                ? "Style 4"
+                : root.t("Bar cũ", "Original")))
     readonly property string summary: root.themeLabel + " · " + root.accentHex
         + " · " + root.barPresetLabel
 
@@ -158,6 +160,9 @@ PanelWindow {
         { "id": "act:bar-utility", "icon": "󰍹",
           "title": root.t("Bar Utility", "Utility bar"),
           "sub": root.t("Full-width · workspace, giờ, cava, thời tiết, stats", "Full-width · workspaces, clock, cava, weather, stats") },
+        { "id": "act:bar-style4", "icon": "󰍹",
+          "title": root.t("Bar Style 4", "Style 4 bar"),
+          "sub": root.t("Thanh mảnh · media, stats, giờ, ngày, thời tiết, status", "Slim bar · media, stats, clock, date, weather, status") },
         { "id": "act:barbg-default", "icon": "󰌽",
           "title": root.t("Nền bar đen mặc định", "Default black bar"),
           "sub": "#000000" },
@@ -306,6 +311,8 @@ PanelWindow {
             setBarPreset("island")
         } else if (act === "bar-utility") {
             setBarPreset("utility")
+        } else if (act === "bar-style4") {
+            setBarPreset("style4")
         } else if (act === "barbg-default") {
             setBarBg("default")
         } else if (act === "barbg-theme") {
@@ -369,7 +376,8 @@ PanelWindow {
     }
 
     function setBarPreset(preset) {
-        if (busy || (preset !== "old" && preset !== "island" && preset !== "utility"))
+        if (busy || (preset !== "old" && preset !== "island"
+                && preset !== "utility" && preset !== "style4"))
             return
         if (root.theme.barPresetMode === preset)
             return
@@ -380,7 +388,7 @@ PanelWindow {
         var v = Math.round(Number(px))
         if (isNaN(v))
             return
-        v = Math.max(30, Math.min(64, v))
+        v = Math.max(22, Math.min(64, v))
         if (v === root.barSizeShown)
             return
         root.barSizeTarget = v
@@ -1361,7 +1369,7 @@ PanelWindow {
                                     spacing: 8
 
                                     BarPresetCard {
-                                        width: (parent.width - 16) / 3
+                                        width: (parent.width - 24) / 4
                                         theme: root.theme
                                         mode: "old"
                                         active: root.theme.barPresetMode === "old"
@@ -1369,7 +1377,7 @@ PanelWindow {
                                     }
 
                                     BarPresetCard {
-                                        width: (parent.width - 16) / 3
+                                        width: (parent.width - 24) / 4
                                         theme: root.theme
                                         mode: "island"
                                         active: root.theme.barPresetMode === "island"
@@ -1377,11 +1385,19 @@ PanelWindow {
                                     }
 
                                     BarPresetCard {
-                                        width: (parent.width - 16) / 3
+                                        width: (parent.width - 24) / 4
                                         theme: root.theme
                                         mode: "utility"
                                         active: root.theme.barPresetMode === "utility"
                                         onPicked: root.setBarPreset("utility")
+                                    }
+
+                                    BarPresetCard {
+                                        width: (parent.width - 24) / 4
+                                        theme: root.theme
+                                        mode: "style4"
+                                        active: root.theme.barPresetMode === "style4"
+                                        onPicked: root.setBarPreset("style4")
                                     }
                                 }
 
@@ -1439,7 +1455,7 @@ PanelWindow {
                                             width: parent.width
                                             theme: root.theme
                                             value: root.barSizeShown
-                                            from: 30
+                                            from: 22
                                             to: 64
                                             onMoved: function(px) { root.setBarHeight(px) }
                                             onCommitted: function(px) { root.setBarHeight(px) }
@@ -1499,8 +1515,8 @@ PanelWindow {
                                         Text {
                                             width: parent.width
                                             wrapMode: Text.WordWrap
-                                            text: root.t("Kéo để đổi chiều cao bar (30–64 px). Thay đổi áp dụng ngay.",
-                                                "Drag to resize the bar (30–64 px). Changes apply instantly.")
+                                            text: root.t("Kéo để đổi chiều cao bar (22–64 px). Thay đổi áp dụng ngay.",
+                                                "Drag to resize the bar (22–64 px). Changes apply instantly.")
                                             color: root.theme.colMuted
                                             font.family: root.theme.fontFamily
                                             font.pixelSize: 9

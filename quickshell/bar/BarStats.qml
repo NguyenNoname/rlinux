@@ -9,14 +9,71 @@ Item {
     required property var theme
     required property var cc
 
+    // labeled: dạng chữ "CPU | 4%  RAM | 37%  TEMP | 49°" cho style 4.
+    property bool labeled: false
+
     property int cpuPct: 0
     property int ramPct: 0
     property int tempC: 0
     property real prevCpuTotal: 0
     property real prevCpuIdle: 0
 
-    implicitWidth: statRow.implicitWidth
-    implicitHeight: statRow.implicitHeight
+    implicitWidth: root.labeled
+        ? labeledRow.implicitWidth
+        : statRow.implicitWidth
+    implicitHeight: root.labeled
+        ? labeledRow.implicitHeight
+        : statRow.implicitHeight
+
+    readonly property var labeledItems: [
+        { "label": "CPU", "value": root.cpuPct + "%" },
+        { "label": "RAM", "value": root.ramPct + "%" },
+        { "label": "TEMP", "value": root.tempC + "°" }
+    ]
+
+    Row {
+        id: labeledRow
+        visible: root.labeled
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 10
+
+        Repeater {
+            model: root.labeledItems
+
+            delegate: Row {
+                required property var modelData
+
+                spacing: 4
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: modelData.label
+                    color: root.theme.mixColor(root.theme.colMuted, root.theme.colFg, 0.10)
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 8
+                    font.bold: true
+                    font.letterSpacing: 0.4
+                }
+
+                Rectangle {
+                    width: 1
+                    height: 9
+                    radius: 0.5
+                    color: Qt.rgba(1, 1, 1, 0.22)
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: modelData.value
+                    color: root.theme.colFg
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 8
+                    font.bold: true
+                }
+            }
+        }
+    }
 
     component StatItem: Row {
         id: stat
@@ -47,6 +104,7 @@ Item {
 
     Row {
         id: statRow
+        visible: !root.labeled
         anchors.verticalCenter: parent.verticalCenter
         spacing: 9
 

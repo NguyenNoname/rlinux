@@ -1,0 +1,567 @@
+import Quickshell
+import Quickshell.Hyprland
+import QtQuick
+
+// Style 4: thanh bar full-width mảnh, nền tối, 3 cụm trái / giữa / phải
+// theo mẫu monolith: workspace + media + stats · giờ/ngày/thời tiết · status + âm lượng.
+Item {
+    id: root
+
+    required property var theme
+    required property var cc
+    required property var notifManager
+    required property var launcher
+    property var themeMenu: null
+    property var settingsMenu: null
+
+    readonly property color iconColor: root.theme.mixColor(
+        root.theme.colFg, root.theme.colMuted, 0.18)
+    readonly property color accentSoft: root.theme.mixColor(
+        root.theme.colFg, root.theme.accent, 0.38)
+    readonly property color sepColor: Qt.rgba(1, 1, 1, 0.14)
+    readonly property color buttonBg: Qt.rgba(1, 1, 1, 0.055)
+
+    // --- Đồng hồ / ngày ---
+    property var now: new Date()
+
+    readonly property string hourText: Qt.formatTime(root.now, "HH")
+    readonly property string minuteText: Qt.formatTime(root.now, "mm")
+    readonly property string dayText: ("0" + root.now.getDate()).slice(-2)
+
+    function weekdayShort(date) {
+        if (root.theme.language === "vi")
+            return root.theme.weekdayLabels[date.getDay()].toUpperCase()
+        return root.theme.weekdayLong[date.getDay()].substring(0, 3).toUpperCase()
+    }
+
+    function monthShort(date) {
+        if (root.theme.language === "vi")
+            return "T" + (date.getMonth() + 1)
+        return root.theme.monthNames[date.getMonth()].substring(0, 3).toUpperCase()
+    }
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: root.now = new Date()
+    }
+
+    // --- Workspace dots ---
+    readonly property int focusedWorkspace: Hyprland.focusedWorkspace?.id ?? 1
+    readonly property int workspaceCount: Math.min(16, Math.max(10, root.focusedWorkspace))
+
+    function focusWorkspace(id) {
+        if (Hyprland.usingLua)
+            Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })")
+        else
+            Hyprland.dispatch("workspace " + id)
+    }
+
+    // --- Media ---
+    readonly property var player: root.cc.activePlayer
+    readonly property bool playing: root.player ? !!root.player.isPlaying : false
+    property int tick: 0
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: root.tick = (root.tick + 1) % 100000
+    }
+
+    function formatTime(value) {
+        var seconds = Number(value)
+        if (!isFinite(seconds) || seconds < 0)
+            seconds = 0
+        seconds = Math.floor(seconds)
+        return ("0" + Math.floor(seconds / 60)).slice(-2)
+            + ":" + ("0" + (seconds % 60)).slice(-2)
+    }
+
+    readonly property string mediaTime: {
+        root.tick
+        if (!root.player)
+            return "00:00 / 00:00"
+        var pos = root.player.positionSupported ? root.player.position : 0
+        var len = root.player.lengthSupported ? root.player.length : 0
+        return formatTime(pos) + " / " + formatTime(len)
+    }
+
+    component RoundButton: Item {
+        id: btn
+
+        property string glyph: ""
+        property int box: 18
+        property bool active: true
+
+        signal clicked()
+
+        width: box
+        height: box
+        opacity: active ? 1 : 0.38
+
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: mouse.containsMouse && btn.active
+                ? Qt.rgba(1, 1, 1, 0.13)
+                : root.buttonBg
+            Behavior on color { ColorAnimation { duration: 120 } }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            text: btn.glyph
+            color: root.theme.mixColor(root.theme.colFg, root.theme.colMuted, 0.12)
+            font.family: root.theme.fontFamily
+            font.pixelSize: Math.max(8, Math.round(btn.box * 0.44))
+        }
+
+        MouseArea {
+            id: mouse
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: btn.active
+            cursorShape: Qt.PointingHandCursor
+            onClicked: btn.clicked()
+        }
+    }
+
+    component GlyphButton: Item {
+        id: gb
+
+        property string glyph: ""
+        property color tint: root.iconColor
+        property int box: 19
+
+        signal clicked()
+
+        width: box
+        height: box
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 17
+            height: 17
+            radius: 8.5
+            color: mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+            Behavior on color { ColorAnimation { duration: 120 } }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            text: gb.glyph
+            color: mouse.containsMouse ? root.theme.colFg : gb.tint
+            font.family: root.theme.fontFamily
+            font.pixelSize: 11
+            Behavior on color { ColorAnimation { duration: 120 } }
+        }
+
+        MouseArea {
+            id: mouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: gb.clicked()
+        }
+    }
+
+    // ── Cụm trái: workspace · media · stats ─────────────────────────
+    Row {
+        id: leftGroup
+
+        anchors.left: parent.left
+        anchors.leftMargin: 18
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 12
+
+        // Workspace: pill đứng cho workspace đang focus, chấm nhỏ cho còn lại.
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 0
+
+            Repeater {
+                model: root.workspaceCount
+
+                delegate: Item {
+                    id: wsSlot
+
+                    required property int index
+                    readonly property bool active: root.focusedWorkspace === index + 1
+                    readonly property bool hovered: wsArea.containsMouse
+
+                    width: 8
+                    height: 20
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: wsSlot.active ? 4 : (wsSlot.hovered ? 4 : 3)
+                        height: wsSlot.active ? 12 : (wsSlot.hovered ? 6 : 3)
+                        radius: width / 2
+                        color: wsSlot.active
+                            ? root.accentSoft
+                            : (wsSlot.hovered
+                                ? root.theme.colFg
+                                : Qt.rgba(1, 1, 1, 0.30))
+                        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                    }
+
+                    MouseArea {
+                        id: wsArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.focusWorkspace(wsSlot.index + 1)
+                    }
+                }
+            }
+        }
+
+        // Media: bìa + tên/thời lượng + prev/pause/next.
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 5
+
+            Rectangle {
+                width: 16
+                height: 16
+                radius: 4
+                anchors.verticalCenter: parent.verticalCenter
+                clip: true
+                color: root.theme.mixColor(root.theme.colSoft, root.theme.accent, 0.28)
+
+                Image {
+                    id: artImage
+                    anchors.fill: parent
+                    source: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    visible: status === Image.Ready
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: !artImage.visible
+                    text: "󰝚"
+                    color: root.theme.onColor(root.theme.mixColor(
+                        root.theme.colSoft, root.theme.accent, 0.28))
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 10
+                }
+            }
+
+            Column {
+                width: 58
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 0
+
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: root.player && root.player.trackTitle
+                        ? root.player.trackTitle
+                        : (root.theme.language === "vi" ? "Không phát" : "No media")
+                    color: root.player ? root.theme.colFg : root.theme.colMuted
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 8
+                    font.bold: true
+                }
+
+                Text {
+                    text: root.mediaTime
+                    color: root.theme.mixColor(root.theme.colMuted, root.theme.colFg, 0.10)
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 6
+                }
+            }
+
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                RoundButton {
+                    box: 16
+                    glyph: "󰒮"
+                    active: !!root.player && root.player.canGoPrevious
+                    onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
+                }
+
+                RoundButton {
+                    box: 18
+                    glyph: root.playing ? "󰏤" : "󰐊"
+                    active: !!root.player && root.player.canTogglePlaying
+                    onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
+                }
+
+                RoundButton {
+                    box: 16
+                    glyph: "󰒭"
+                    active: !!root.player && root.player.canGoNext
+                    onClicked: if (root.player && root.player.canGoNext) root.player.next()
+                }
+            }
+        }
+
+        BarStats {
+            theme: root.theme
+            cc: root.cc
+            labeled: true
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
+    // ── Cụm giữa: giờ · ngày · thời tiết ────────────────────────────
+    Row {
+        id: centerGroup
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 7
+
+        // Giờ: HH lớn hơn MM, cùng baseline (RichText để căn baseline).
+        Text {
+            id: clockText
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.RichText
+            font.family: root.theme.fontFamily
+            font.bold: true
+            text: "<span style=\"font-size:14px; color:"
+                + root.accentSoft.toString() + ";\">" + root.hourText + "</span>"
+                + "<span style=\"font-size:10px; color:"
+                + root.theme.colFg.toString() + ";\">" + root.minuteText + "</span>"
+        }
+
+        Rectangle {
+            width: 1
+            height: 10
+            radius: 0.5
+            color: Qt.rgba(1, 1, 1, 0.10)
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        // Ngày: số lớn + thứ/tháng xếp 2 dòng.
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.dayText
+                color: root.theme.colFg
+                font.family: root.theme.fontFamily
+                font.pixelSize: 12
+                font.bold: true
+            }
+
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: -1
+
+                Text {
+                    text: root.weekdayShort(root.now)
+                    color: root.theme.colFg
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 5
+                    font.bold: true
+                    font.letterSpacing: 0.4
+                }
+
+                Text {
+                    text: root.monthShort(root.now)
+                    color: root.theme.colMuted
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 5
+                    font.bold: true
+                    font.letterSpacing: 0.4
+                }
+            }
+        }
+
+        BarWeather {
+            theme: root.theme
+            cc: root.cc
+            compact: true
+            anchors.verticalCenter: parent.verticalCenter
+        }
+    }
+
+    // ── Cụm phải: status icons · âm lượng ───────────────────────────
+    Row {
+        id: rightGroup
+
+        anchors.right: parent.right
+        anchors.rightMargin: 8
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
+
+        GlyphButton {
+            glyph: root.notifManager.dndOn ? "󰂛" : "󰂚"
+            tint: root.notifManager.dndOn ? root.theme.colRed : root.iconColor
+            onClicked: root.cc.openDetail("notifications")
+
+            Rectangle {
+                visible: root.notifManager.count > 0
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                width: 4
+                height: 4
+                radius: 2
+                color: root.theme.accent
+            }
+        }
+
+        GlyphButton {
+            glyph: "󰍉"
+            onClicked: if (root.launcher) root.launcher.toggle()
+        }
+
+        // Vòng màu (theme/colors).
+        Item {
+            id: themeButton
+            width: 20
+            height: 20
+            anchors.verticalCenter: parent.verticalCenter
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 18
+                height: 18
+                radius: 9
+                color: ringArea.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                Behavior on color { ColorAnimation { duration: 120 } }
+            }
+
+            Canvas {
+                anchors.centerIn: parent
+                width: 14
+                height: 14
+                opacity: ringArea.containsMouse ? 1 : 0.90
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    var cx = width / 2
+                    var cy = height / 2
+                    var r = 4.6
+                    var cols = ["#5dd39e", "#f2d24b", "#ef8f5a", "#e2577a", "#a56bff", "#4da3e0"]
+                    ctx.lineWidth = 2.1
+                    ctx.lineCap = "round"
+                    for (var i = 0; i < cols.length; i++) {
+                        var start = -Math.PI / 2 + i * (Math.PI * 2 / cols.length) + 0.14
+                        var end = -Math.PI / 2 + (i + 1) * (Math.PI * 2 / cols.length) - 0.14
+                        ctx.beginPath()
+                        ctx.strokeStyle = cols[i]
+                        ctx.arc(cx, cy, r, start, end)
+                        ctx.stroke()
+                    }
+                }
+                Behavior on opacity { NumberAnimation { duration: 120 } }
+            }
+
+            MouseArea {
+                id: ringArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: if (root.themeMenu) root.themeMenu.toggle()
+            }
+        }
+
+        // Nút tròn lớn mở Control Center.
+        Item {
+            id: ccButton
+            width: 20
+            height: 20
+            anchors.verticalCenter: parent.verticalCenter
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 16
+                height: 16
+                radius: 8
+                color: ccArea.containsMouse
+                    ? root.theme.mixColor(root.theme.colFg, root.theme.colMuted, 0.05)
+                    : root.theme.mixColor(root.theme.colFg, root.theme.colMuted, 0.22)
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 6
+                height: 6
+                radius: 3
+                color: root.theme.colBg
+            }
+
+            MouseArea {
+                id: ccArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.cc.toggle()
+            }
+        }
+
+        GlyphButton {
+            glyph: "󰒓"
+            onClicked: if (root.settingsMenu) root.settingsMenu.toggle()
+        }
+
+        GlyphButton {
+            glyph: "󰍹"
+            onClicked: root.cc.openDetail("cast")
+        }
+
+        Rectangle {
+            width: 1
+            height: 12
+            radius: 0.5
+            color: root.sepColor
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        // Âm lượng: icon + phần trăm; trái = mute, phải = mở trang Sound.
+        Item {
+            id: volGroup
+            width: volRow.width
+            height: volRow.height
+            anchors.verticalCenter: parent.verticalCenter
+
+            Row {
+                id: volRow
+                spacing: 5
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.cc.volMuted ? "󰖁" : "󰕾"
+                    color: root.cc.volMuted ? root.theme.colMuted : root.accentSoft
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 12
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.cc.volMuted ? "0%" : (root.cc.volPct + "%")
+                    color: root.theme.colFg
+                    font.family: root.theme.fontFamily
+                    font.pixelSize: 8
+                    font.bold: true
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                cursorShape: Qt.PointingHandCursor
+                onClicked: function(mouse) {
+                    if (mouse.button === Qt.LeftButton)
+                        root.cc.toggleMute()
+                    else
+                        root.cc.openDetail("sound")
+                }
+            }
+        }
+    }
+}

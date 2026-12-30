@@ -7,6 +7,9 @@ Item {
     required property var theme
     required property var cc
 
+    // compact: chỉ icon + nhiệt độ (giữ °C), không hiện thành phố.
+    property bool compact: false
+
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
 
@@ -30,26 +33,31 @@ Item {
 
     Row {
         id: row
-        spacing: 6
+        spacing: root.compact ? 4 : 6
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: root.conditionGlyph()
-            color: root.theme.colBlue
+            color: root.compact
+                ? root.theme.mixColor(root.theme.colBlue, root.theme.accent, 0.25)
+                : root.theme.colBlue
             font.family: root.theme.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: root.compact ? 11 : 13
         }
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: ("" + root.cc.weatherTemp).replace("°C", "°")
+            text: root.compact
+                ? ("" + root.cc.weatherTemp)
+                : ("" + root.cc.weatherTemp).replace("°C", "°")
             color: root.theme.colFg
             font.family: root.theme.fontFamily
-            font.pixelSize: root.theme.fsMd
+            font.pixelSize: root.compact ? 8 : root.theme.fsMd
             font.bold: true
         }
 
         Text {
+            visible: !root.compact
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, 96)
             elide: Text.ElideRight
